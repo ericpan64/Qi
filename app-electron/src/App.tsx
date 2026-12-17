@@ -3,6 +3,7 @@ import { PresetTabBar } from "@/components/preset-tab-bar"
 import { BrowserView, type NavState } from "@/components/browser-view"
 import { BrowserToolbar } from "@/components/browser-toolbar"
 import { NotepadView, dedupeTabIds, maxTabNumber } from "@/components/notepad-view"
+import { HomeView } from "@/components/home-view"
 import { SettingsView } from "@/components/settings-view"
 import { LeftSidebar, NAV_ITEMS } from "@/components/left-sidebar"
 import { ViewSwitcher, stepSwitcher } from "@/components/view-switcher"
@@ -20,7 +21,7 @@ export interface PresetSite {
   shortcut: number | string
 }
 
-export type ViewMode = "browser" | "notepad" | "settings" | "stash" | "lists"
+export type ViewMode = "browser" | "home" | "notepad" | "lists" | "stash" | "settings"
 
 // Record the page's absolute base URL in stashed HTML so relative CSS/images resolve when
 // rendered later. Replace any existing <base>, because a relative one would resolve against Qi.
@@ -37,7 +38,7 @@ function withBaseHref(html: string, url: string): string {
 export default function App() {
   const [sites, setSites] = useState<PresetSite[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [view, setView] = useState<ViewMode>("settings")
+  const [view, setView] = useState<ViewMode>("home")
   const [loaded, setLoaded] = useState(false)
 
   // Notepad state (lifted for persistence)
@@ -366,13 +367,9 @@ export default function App() {
         />
 
         <main className="flex flex-col flex-1 min-h-0">
+          {view === "home" && <HomeView sites={sites} onSitesChange={setSites} />}
           {view === "settings" && (
-            <SettingsView
-              sites={sites}
-              onSitesChange={setSites}
-              searchUrl={searchUrl}
-              onSearchUrlChange={handleSearchUrlChange}
-            />
+            <SettingsView searchUrl={searchUrl} onSearchUrlChange={handleSearchUrlChange} />
           )}
           {view === "notepad" && (
             <NotepadView
@@ -415,7 +412,7 @@ export default function App() {
             ))}
             {!activeSite && (
               <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                Select a site from the tab bar or add one in Settings.
+                Select a site from the tab bar or add one in Home.
               </div>
             )}
           </div>
