@@ -12,6 +12,7 @@ Checking docs or an API reference in a full browser means switching apps and fin
 - **One-key switching** -- `Cmd+1` through `Cmd+9` jumps directly to a site
 - **Show/hide** -- `Alt+Space` toggles the window globally, from any app
 - **Snap to edges** -- `Alt+Arrow` snaps the window to a screen edge so it sits beside your work
+- **Move between displays** -- `Ctrl+Alt+Arrow` moves the window to the next display in that direction, keeping its position and size on the screen
 - **Scratch pad** -- Jot notes, paste JSON, keep context without opening another app
 - **Rename tabs** -- Double-click any site or scratch pad tab to rename it. Site names are optional; scratch pad names must be unique
 - **Stash** -- Save the current page or scratch pad note for later. Search stashed items, and view saved pages as a rendered preview, raw source, or scraped text
@@ -26,6 +27,7 @@ Checking docs or an API reference in a full browser means switching apps and fin
 | `Cmd+1` to `Cmd+9` | Jump to site 1 to 9 |
 | `Alt+Tab` | Hold `Alt` and tap `Tab` to move through Home, Notes, Lists, and Stash. Release `Alt` or press `Enter` to switch. `Shift` reverses, `Esc` cancels |
 | `Alt+Left/Right/Up/Down` | Snap to screen edge |
+| `Ctrl+Alt+Left/Right/Up/Down` | Move to the next display in that direction |
 | `Alt+Enter` | Toggle fullscreen |
 | Double-click tab | Rename (`Enter` to save, `Esc` to cancel) |
 

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
+import { mapBounds, pickDisplay, type Direction } from './lib/displays';
 
 // Forge-generated globals
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string;
@@ -348,6 +349,28 @@ function snapWindow(direction: SnapDirection): void {
   mainWindow.focus();
 }
 
+// --- Moving Between Displays ---
+
+// Move the window to the nearest display in the arrow's direction, keeping its position and
+// size relative to the screen. A fullscreen window leaves fullscreen first, because macOS
+// will not move a fullscreen window to another display.
+function moveToDisplay(direction: Direction): void {
+  const win = mainWindow;
+  if (!win || win.isDestroyed()) return;
+  if (win.isFullScreen()) {
+    win.once('leave-full-screen', () => moveToDisplay(direction));
+    win.setFullScreen(false);
+    return;
+  }
+  const bounds = win.getBounds();
+  const current = screen.getDisplayMatching(bounds);
+  const target = pickDisplay(current, screen.getAllDisplays(), direction);
+  if (!target) return;
+  win.setBounds(mapBounds(bounds, current.workArea, target.workArea));
+  if (!win.isVisible()) win.show();
+  win.focus();
+}
+
 function toggleVisibility(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isVisible()) {
@@ -431,6 +454,11 @@ function registerShortcuts(): void {
   globalShortcut.register('Alt+Right', () => snapWindow('right'));
   globalShortcut.register('Alt+Up', () => snapWindow('top'));
   globalShortcut.register('Alt+Down', () => snapWindow('bottom'));
+
+  globalShortcut.register('Control+Alt+Left', () => moveToDisplay('left'));
+  globalShortcut.register('Control+Alt+Right', () => moveToDisplay('right'));
+  globalShortcut.register('Control+Alt+Up', () => moveToDisplay('up'));
+  globalShortcut.register('Control+Alt+Down', () => moveToDisplay('down'));
 
   // Block Chromium's default Alt+Left/Right (back/forward navigation)
   app.on('browser-window-created', (_e, win) => {
