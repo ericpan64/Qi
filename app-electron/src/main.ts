@@ -481,6 +481,11 @@ function registerShortcuts(): void {
 // --- App Lifecycle ---
 
 app.whenReady().then(() => {
+  // Packaged builds get the icon from icon.icns; in dev the Dock would show Electron's default
+  if (!app.isPackaged && process.platform === 'darwin') {
+    app.dock?.setIcon(path.join(__dirname, '../../assets/icon.png'));
+  }
+
   // Remove default menu so Cmd+digit shortcuts pass through to webContents
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
