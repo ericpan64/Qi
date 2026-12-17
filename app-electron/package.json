@@ -1,7 +1,7 @@
 {
   "name": "qi-reference-browser",
   "productName": "Qi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Keyboard-driven overlay browser for quick-reference websites",
   "main": ".vite/build/main.js",
   "scripts": {
