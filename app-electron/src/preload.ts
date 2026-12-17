@@ -18,6 +18,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('switch-tab', handler);
     return () => ipcRenderer.removeListener('switch-tab', handler);
   },
+  saveSearchUrl: (searchUrl: string) => ipcRenderer.invoke('store:saveSearchUrl', searchUrl),
+  onTempTab: (callback: (command: unknown) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, command: unknown) => callback(command);
+    ipcRenderer.on('temp-tab', handler);
+    return () => ipcRenderer.removeListener('temp-tab', handler);
+  },
   setSwitcherOpen: (open: boolean) => ipcRenderer.send('switcher:open', open),
   onSwitcher: (callback: (action: string) => void) => {
     const handler = (_event: Electron.IpcRendererEvent, action: string) => callback(action);
