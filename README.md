@@ -17,6 +17,7 @@ Checking docs or an API reference in a full browser means switching apps and fin
 - **Rename tabs** -- Double-click any site or scratch pad tab to rename it. Site names are optional; scratch pad names must be unique
 - **Stash** -- Save the current page or scratch pad note for later. Search stashed items, and view saved pages as a rendered preview, raw source, or scraped text
 - **Lists** -- Track a goal with a checklist of actions to reach it. The goal stays locked to prevent accidental edits; unlock it to change it. Each list shows the date you created it, takes an optional target date, and records the date you checked off the last action. Stash a list to save it as a markdown checklist
+- **Settings** -- The last pane in the sidebar holds the temporary tab search engine and window snap sizes
 - **Remembers everything** -- Sites, notes, and window preferences persist across sessions
 
 ## Shortcuts
@@ -27,7 +28,7 @@ Checking docs or an API reference in a full browser means switching apps and fin
 | `Cmd+1` to `Cmd+9` | Jump to site 1 to 9 |
 | `Cmd+T` | Open a temporary tab |
 | `Cmd+W` | Close the temporary tab that shows |
-| `Alt+Tab` | Hold `Alt` and tap `Tab` to move through Home, Notes, Lists, and Stash. Release `Alt` or press `Enter` to switch. `Shift` reverses, `Esc` cancels |
+| `Alt+Tab` | Hold `Alt` and tap `Tab` to move through Home, Notes, Lists, Stash, and Settings. Release `Alt` or press `Enter` to switch. `Shift` reverses, `Esc` cancels |
 | `Alt+Left/Right/Up/Down` | Snap to screen edge |
 | `Alt+Enter` | Toggle fullscreen |
 | Double-click tab | Rename (`Enter` to save, `Esc` to cancel) |
