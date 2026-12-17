@@ -1,13 +1,14 @@
-import { Home, NotebookPen, Archive, ListChecks, type LucideIcon } from "lucide-react"
+import { Home, NotebookPen, Archive, ListChecks, Settings, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ViewMode } from "../App"
 
 // The sidebar views, in display order. The view switcher renders the same list.
 export const NAV_ITEMS: readonly { view: ViewMode; title: string; icon: LucideIcon }[] = [
-  { view: "settings", title: "Home", icon: Home },
+  { view: "home", title: "Home", icon: Home },
   { view: "notepad", title: "Notes", icon: NotebookPen },
   { view: "lists", title: "Lists", icon: ListChecks },
   { view: "stash", title: "Stash", icon: Archive },
+  { view: "settings", title: "Settings", icon: Settings },
 ]
 
 interface LeftSidebarProps {
