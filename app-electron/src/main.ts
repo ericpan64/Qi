@@ -28,6 +28,8 @@ interface StoreData {
   scratchTabs: { id: string; name?: string; content: string }[];
   lastTabNumber?: number;
   lists: QiList[];
+  // Where a temporary tab sends a query that isn't a URL; {query} marks the search terms
+  searchUrl: string;
 }
 
 interface ListItem {
@@ -90,7 +92,12 @@ const DEFAULT_DATA: StoreData = {
   windowSizes: { leftWidth: 60, rightWidth: 60, topHeight: 60, bottomHeight: 60 },
   scratchTabs: [{ id: '_1', content: '' }],
   lists: [],
+  searchUrl: 'https://duckduckgo.com/?q={query}',
 };
+
+function isSearchUrl(value: unknown): value is string {
+  return typeof value === 'string' && /^https?:\/\//i.test(value) && value.includes('{query}');
+}
 
 function getStorePath(): string {
   return path.join(app.getPath('userData'), 'qi-data.json');
@@ -122,6 +129,7 @@ function readStore(): StoreData {
     };
 
     parsed.lists = normalizeLists(parsed.lists);
+    if (!isSearchUrl(parsed.searchUrl)) parsed.searchUrl = DEFAULT_DATA.searchUrl;
 
     return parsed;
   } catch {
@@ -270,9 +278,15 @@ function createWindow(): void {
     handleInput(_event, input);
   });
 
-  // Webview guest pages have their own webContents, so the same shortcuts are intercepted there
+  // Webview guest pages have their own webContents, so the same shortcuts are intercepted there.
+  // A link that asks for a new window opens in the temporary tab instead; no window is ever created.
   mainWindow.webContents.on('did-attach-webview', (_event, webviewContents) => {
     webviewContents.on('before-input-event', handleInput);
+    webviewContents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:/i.test(url)) mainWindow?.webContents.send('temp-tab', { action: 'open', url });
+      else if (/^mailto:/i.test(url)) shell.openExternal(url);
+      return { action: 'deny' };
+    });
   });
 
   // Releasing Alt can't reach a window that lost focus or was hidden, so close the switcher
@@ -298,6 +312,15 @@ function handleInput(event: Electron.Event, input: Electron.Input): void {
     if (num >= 1 && num <= 9) {
       event.preventDefault();
       send('switch-tab', num);
+    }
+  }
+
+  // Cmd/Ctrl+T opens a temporary tab, Cmd/Ctrl+W closes it
+  if (input.type === 'keyDown' && (input.meta || input.control) && !input.alt && !input.shift) {
+    const key = input.key.toLowerCase();
+    if (key === 't' || key === 'w') {
+      event.preventDefault();
+      send('temp-tab', { action: key === 't' ? 'new' : 'close' });
     }
   }
 
@@ -403,6 +426,14 @@ function registerIpc(): void {
     e.returnValue = true;
   });
 
+  ipcMain.handle('store:saveSearchUrl', (_e, searchUrl: unknown) => {
+    if (!isSearchUrl(searchUrl)) throw new Error('Search URL must start with http(s):// and contain {query}');
+    const data = readStore();
+    data.searchUrl = searchUrl;
+    writeStore(data);
+    return data.searchUrl;
+  });
+
   ipcMain.on('switcher:open', (_e, open: boolean) => {
     switcherOpen = open === true;
   });
@@ -453,6 +484,11 @@ function registerShortcuts(): void {
 // --- App Lifecycle ---
 
 app.whenReady().then(() => {
+  // Packaged builds get the icon from icon.icns; in dev the Dock would show Electron's default
+  if (!app.isPackaged && process.platform === 'darwin') {
+    app.dock?.setIcon(path.join(__dirname, '../../assets/icon.png'));
+  }
+
   // Remove default menu so Cmd+digit shortcuts pass through to webContents
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {

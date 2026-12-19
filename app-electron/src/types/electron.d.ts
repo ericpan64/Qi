@@ -5,6 +5,7 @@ interface ElectronAPI {
     scratchTabs: { id: string; name?: string; content: string }[];
     lastTabNumber?: number;
     lists?: QiList[];
+    searchUrl: string;
   }>;
   saveWebsites: (websites: unknown[]) => Promise<unknown>;
   saveWindowSizes: (sizes: unknown) => Promise<unknown>;
@@ -18,9 +19,16 @@ interface ElectronAPI {
   deleteStash: (name: string) => Promise<void>;
   openStashFolder: () => Promise<string>;
   onSwitchTab: (callback: (shortcut: number) => void) => () => void;
+  saveSearchUrl: (searchUrl: string) => Promise<string>;
+  onTempTab: (callback: (command: TempTabCommand) => void) => () => void;
   setSwitcherOpen: (open: boolean) => void;
   onSwitcher: (callback: (action: 'next' | 'prev' | 'commit' | 'cancel') => void) => () => void;
 }
+
+type TempTabCommand =
+  | { action: 'new' }
+  | { action: 'close' }
+  | { action: 'open'; url: string };
 
 declare global {
   interface WebviewElement extends HTMLElement {

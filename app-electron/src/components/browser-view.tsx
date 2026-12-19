@@ -47,6 +47,9 @@ export function BrowserView({ site, visible, onWebviewRef, onNavStateChange }: B
     <webview
       ref={ref as React.Ref<WebviewElement>}
       src={site.url}
+      // Lets a page ask for a new window; the main process denies it and opens the temporary
+      // tab instead. React drops a boolean `true` on this unknown attribute, so pass a string.
+      allowpopups={"true" as unknown as boolean}
       style={{
         width: '100%',
         height: '100%',

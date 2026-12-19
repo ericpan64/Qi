@@ -6,6 +6,55 @@ import type { PresetSite } from "../App"
 interface SettingsViewProps {
   sites: PresetSite[]
   onSitesChange: (sites: PresetSite[]) => void
+  searchUrl: string
+  onSearchUrlChange: (searchUrl: string) => Promise<void>
+}
+
+// Where the temporary tab sends a query that isn't a URL
+function SearchUrlSetting({ searchUrl, onChange }: { searchUrl: string; onChange: (next: string) => Promise<void> }) {
+  const [draft, setDraft] = useState(searchUrl)
+  const [status, setStatus] = useState<"idle" | "saved" | "error">("idle")
+  const valid = /^https?:\/\//i.test(draft.trim()) && draft.includes("{query}")
+
+  const save = async () => {
+    try {
+      await onChange(draft.trim())
+      setStatus("saved")
+    } catch {
+      setStatus("error")
+    }
+  }
+
+  return (
+    <div className="border-t border-border pt-8 mb-8">
+      <h2 className="text-sm font-semibold text-foreground mb-1">Temporary tab search</h2>
+      <p className="text-xs text-muted-foreground mb-5">
+        Text typed into a new temporary tab (⌘T) that isn't a URL is searched here. Put <code className="font-mono">{"{query}"}</code> where the search terms go.
+      </p>
+      <div className="flex items-center gap-2 max-w-xl">
+        <input
+          value={draft}
+          onChange={(e) => { setDraft(e.target.value); setStatus("idle") }}
+          onKeyDown={(e) => { if (e.key === "Enter" && valid) save() }}
+          spellCheck={false}
+          aria-label="Search URL"
+          className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
+        />
+        <button
+          onClick={save}
+          disabled={!valid || draft.trim() === searchUrl}
+          className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-tab-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Save
+        </button>
+      </div>
+      <p className={cn("text-xs mt-2", valid && status !== "error" ? "text-muted-foreground" : "text-destructive")}>
+        {!valid
+          ? "Must start with http:// or https:// and contain {query}"
+          : status === "error" ? "Couldn't save the search URL" : status === "saved" ? "Saved" : "\u00a0"}
+      </p>
+    </div>
+  )
 }
 
 function SiteCard({ site, onRemove }: { site: PresetSite; onRemove: () => void }) {
@@ -106,7 +155,7 @@ function AddSiteModal({ onAdd, onClose, nextShortcut }: {
   )
 }
 
-export function SettingsView({ sites, onSitesChange }: SettingsViewProps) {
+export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChange }: SettingsViewProps) {
   const [showModal, setShowModal] = useState(false)
   const [windowSize, setWindowSize] = useState({
     leftWidth: 60, rightWidth: 60, topHeight: 60, bottomHeight: 60,
@@ -156,6 +205,9 @@ export function SettingsView({ sites, onSitesChange }: SettingsViewProps) {
             ))}
           </div>
         )}
+
+        {/* Keyed so the draft resets once the saved value loads from the store */}
+        <SearchUrlSetting key={searchUrl} searchUrl={searchUrl} onChange={onSearchUrlChange} />
 
         <div className="border-t border-border pt-8">
           <h2 className="text-sm font-semibold text-foreground mb-1">Window size</h2>

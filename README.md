@@ -10,6 +10,7 @@ Checking docs or an API reference in a full browser means switching apps and fin
 
 - **Preset sites** -- Save up to 9 reference websites (docs, search, wikis, dashboards)
 - **One-key switching** -- `Cmd+1` through `Cmd+9` jumps directly to a site
+- **Temporary tabs** -- Open up to 3 short-lived pages after your sites for quick lookups. Type a URL or a search query; queries go to the search engine set in Settings (DuckDuckGo by default). A link that opens a new window replaces the temporary tab showing, or the newest one. Each takes the next free `Cmd+digit` and is never saved. With all 3 open, a new one replaces the least recently opened
 - **Show/hide** -- `Alt+Space` toggles the window globally, from any app
 - **Snap to edges** -- `Alt+Arrow` snaps the window to a screen edge so it sits beside your work
 - **Scratch pad** -- Jot notes, paste JSON, keep context without opening another app
@@ -24,6 +25,8 @@ Checking docs or an API reference in a full browser means switching apps and fin
 |---|---|
 | `Alt+Space` | Show or hide Qi |
 | `Cmd+1` to `Cmd+9` | Jump to site 1 to 9 |
+| `Cmd+T` | Open a temporary tab |
+| `Cmd+W` | Close the temporary tab that shows |
 | `Alt+Tab` | Hold `Alt` and tap `Tab` to move through Home, Notes, Lists, and Stash. Release `Alt` or press `Enter` to switch. `Shift` reverses, `Esc` cancels |
 | `Alt+Left/Right/Up/Down` | Snap to screen edge |
 | `Alt+Enter` | Toggle fullscreen |
