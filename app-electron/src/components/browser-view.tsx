@@ -47,7 +47,6 @@ export function BrowserView({ site, visible, onWebviewRef, onNavStateChange }: B
     <webview
       ref={ref as React.Ref<WebviewElement>}
       src={site.url}
-      // @ts-expect-error webview is an Electron element, not standard HTML
       style={{
         width: '100%',
         height: '100%',
