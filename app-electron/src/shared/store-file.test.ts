@@ -32,6 +32,18 @@ describe('parseStoreFile', () => {
       expect(websites[0].id).toMatch(/^[0-9a-f-]{36}$/);
       expect(websites[1]).toEqual({ id: 'b', label: 'B', url: 'https://b.dev', shortcut: 7 });
     });
+
+    it('gives duplicate website ids fresh unique ones', () => {
+      const { websites } = parse({
+        websites: [
+          { id: 'same', label: 'A', url: 'https://a.dev', shortcut: 1 },
+          { id: 'same', label: 'B', url: 'https://b.dev', shortcut: 2 },
+        ],
+      });
+      expect(websites[0].id).toBe('same');
+      expect(websites[1].id).not.toBe('same');
+      expect(websites[1].id).toMatch(/^[0-9a-f-]{36}$/);
+    });
   });
 
   describe('windowSizes', () => {
@@ -59,6 +71,15 @@ describe('parseStoreFile', () => {
     it('never lets lastTabNumber fall below a tab already issued', () => {
       expect(parse({ scratchTabs: [{ id: '_6', content: '' }], lastTabNumber: 2 }).lastTabNumber).toBe(6);
       expect(parse({ scratchTabs: [{ id: '_2', content: '' }], lastTabNumber: 9 }).lastTabNumber).toBe(9);
+    });
+
+    it('ignores tab ids whose suffix is not a safe integer', () => {
+      const store = parse({
+        scratchTabs: [{ id: '_1.5', content: 'a' }, { id: '_Infinity', content: 'b' }, { id: '_2', content: 'c' }],
+        lastTabNumber: 1,
+      });
+      expect(store.lastTabNumber).toBe(2);
+      expect(StoreDataSchema.safeParse(store).success).toBe(true);
     });
 
     it('starts with one empty tab when none survive', () => {
