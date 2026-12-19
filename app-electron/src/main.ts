@@ -306,6 +306,9 @@ function saveStash(title: string, content: string): string {
 
 let mainWindow: BrowserWindow | null = null;
 
+// Set on quit, so the macOS close handler lets the window close instead of hiding it
+let isQuitting = false;
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 900,
@@ -314,7 +317,7 @@ function createWindow(): void {
     alwaysOnTop: true,
     title: 'Qi',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       webviewTag: true,
@@ -330,7 +333,7 @@ function createWindow(): void {
   // On macOS, hide instead of destroying so Alt+Space / dock click can restore
   if (process.platform === 'darwin') {
     mainWindow.on('close', (e) => {
-      if (!app.isQuitting) {
+      if (!isQuitting) {
         e.preventDefault();
         mainWindow!.hide();
       }
@@ -621,7 +624,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-  (app as any).isQuitting = true;
+  isQuitting = true;
 });
 
 app.on('will-quit', () => {

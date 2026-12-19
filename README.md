@@ -34,7 +34,7 @@ Checking docs or an API reference in a full browser means switching apps and fin
 
 ## Run
 
-Qi requires [Node.js](https://nodejs.org/) v18 or later and [pnpm](https://pnpm.io/).
+Qi requires [Node.js](https://nodejs.org/) v22.13 or later and [pnpm](https://pnpm.io/).
 
 ```bash
 cd app-electron
