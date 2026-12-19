@@ -34,18 +34,28 @@ Checking docs or an API reference in a full browser means switching apps and fin
 
 ## Run
 
-Qi requires [Node.js](https://nodejs.org/) v22.13 or later and [pnpm](https://pnpm.io/). On macOS, Qi runs on macOS 13 (Ventura) or later.
+Qi requires [Node.js](https://nodejs.org/) v22.13 or later (`.nvmrc` pins the current LTS) and [pnpm](https://pnpm.io/) 11. On macOS, Qi runs on macOS 13 (Ventura) or later.
 
 ```bash
 pnpm install
-pnpm start
+pnpm dev
 ```
+
+## Check
+
+```bash
+pnpm lint        # Biome lint and format check (pnpm format applies fixes)
+pnpm typecheck
+pnpm test
+```
+
+CI runs all three plus a package build on every pull request.
 
 ## Build
 
 ```bash
-pnpm run package   # portable app
-pnpm run make      # platform installer (DMG, ZIP)
+pnpm build   # portable app
+pnpm dist    # platform installer (DMG, ZIP)
 ```
 
 ## License

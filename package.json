@@ -5,9 +5,9 @@
   "description": "Keyboard-driven overlay browser for quick-reference websites",
   "main": ".vite/build/main.cjs",
   "scripts": {
-    "start": "electron-forge start",
-    "package": "electron-forge package",
-    "make": "electron-forge make",
+    "dev": "electron-forge start",
+    "build": "electron-forge package",
+    "dist": "electron-forge make",
     "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
     "test": "vitest run",
     "lint": "biome check .",
@@ -44,5 +44,9 @@
     "typescript": "~7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "packageManager": "pnpm@11.8.0"
 }
