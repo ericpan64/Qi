@@ -1,8 +1,18 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023"],
-    "types": ["node"]
+    "lib": [
+      "ES2023"
+    ],
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/main.ts", "src/preload.ts", "forge.config.ts", "vite.*.mts"]
+  "include": [
+    "src/main.ts",
+    "src/preload.ts",
+    "forge.config.ts",
+    "vite.*.mts",
+    "src/shared"
+  ]
 }

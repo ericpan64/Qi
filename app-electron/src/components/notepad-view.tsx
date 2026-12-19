@@ -2,13 +2,8 @@ import { useState, useRef, useEffect } from "react"
 import { X, Plus, Trash2, Code2, Archive, Check, Eye } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { MarkdownView } from "@/components/markdown-view"
-
-interface NoteTab {
-  id: string
-  // User-chosen label; falls back to the id when unset
-  name?: string
-  content: string
-}
+import type { NoteTab } from "@/shared/schema"
+import { maxTabNumber } from "@/shared/store-file"
 
 interface NotepadViewProps {
   tabs: NoteTab[]
@@ -18,27 +13,10 @@ interface NotepadViewProps {
   onLastTabNumberChange: (n: number) => void
 }
 
-const tabNumber = (id: string) => Number(id.slice(1)) || 0
-
 const tabLabel = (tab: NoteTab) => tab.name ?? tab.id
 
 const isDuplicateName = (tabs: NoteTab[], id: string, name: string) =>
   tabs.some((t) => t.id !== id && tabLabel(t).toLowerCase() === name.toLowerCase())
-
-export const maxTabNumber = (tabs: NoteTab[]) =>
-  tabs.reduce((max, t) => Math.max(max, tabNumber(t.id)), 0)
-
-// Repair persisted tabs that got duplicate ids from the old length-based numbering
-export function dedupeTabIds(tabs: NoteTab[]): NoteTab[] {
-  const seen = new Set<string>()
-  const result: NoteTab[] = []
-  for (const tab of tabs) {
-    const id = seen.has(tab.id) ? `_${maxTabNumber([...tabs, ...result]) + 1}` : tab.id
-    seen.add(id)
-    result.push({ ...tab, id })
-  }
-  return result
-}
 
 export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumberChange }: NotepadViewProps) {
   const [activeTab, setActiveTab] = useState(tabs[0]?.id ?? "_1")

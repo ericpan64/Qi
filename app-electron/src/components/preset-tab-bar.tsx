@@ -2,7 +2,7 @@ import { useState, useRef } from "react"
 import { Plus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { hostname } from "@/lib/temp-tab"
-import type { PresetSite } from "../App"
+import type { PresetSite } from "@/shared/schema"
 
 interface PresetTabBarProps {
   sites: PresetSite[]
