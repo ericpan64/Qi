@@ -38,7 +38,7 @@ Qi requires [Node.js](https://nodejs.org/) v22.13 or later (`.nvmrc` pins the cu
 
 ```bash
 pnpm install
-pnpm start
+pnpm dev
 ```
 
 ## Check
@@ -54,8 +54,8 @@ CI runs all three plus a package build on every pull request.
 ## Build
 
 ```bash
-pnpm run package   # portable app
-pnpm run make      # platform installer (DMG, ZIP)
+pnpm build   # portable app
+pnpm dist    # platform installer (DMG, ZIP)
 ```
 
 ## License
