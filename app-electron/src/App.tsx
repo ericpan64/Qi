@@ -140,7 +140,7 @@ export default function App() {
     (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey) {
         const num = parseInt(e.key, 10)
-        if (!isNaN(num)) {
+        if (!Number.isNaN(num)) {
           const match = sites.find((s) => s.shortcut === num)
           if (match) {
             e.preventDefault()
@@ -159,15 +159,18 @@ export default function App() {
   }, [handleKeyDown])
 
   // Listen for Cmd+digit from main process (works even when webview has focus)
+  // Read through a ref so the listener subscribes once rather than on every render
+  const tabsRef = useRef(tabs)
+  tabsRef.current = tabs
   useEffect(() => {
     return window.electronAPI?.onSwitchTab((shortcut) => {
-      const match = tabs.find((s) => s.shortcut === shortcut)
+      const match = tabsRef.current.find((s) => s.shortcut === shortcut)
       if (match) {
         setActiveId(match.id)
         setView("browser")
       }
     })
-  }, [tabs])
+  }, [])
 
   // View switcher (Alt+Tab). The main process sends the key actions, because key events from a
   // focused webview never reach this page. The handler reads refs so it subscribes once.

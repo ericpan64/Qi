@@ -40,7 +40,7 @@ function SearchUrlSetting({ searchUrl, onChange }: { searchUrl: string; onChange
           aria-label="Search URL"
           className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
         />
-        <button
+        <button type="button"
           onClick={save}
           disabled={!valid || draft.trim() === searchUrl}
           className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-tab-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -64,7 +64,7 @@ function SiteCard({ site, onRemove }: { site: PresetSite; onRemove: () => void }
 
   return (
     <div className="group relative bg-card border border-border rounded-xl p-4 flex flex-col items-center gap-3 hover:border-primary/40 transition-all duration-200 hover:shadow-lg hover:shadow-primary/5">
-      <button
+      <button type="button"
         onClick={onRemove}
         className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 rounded-full bg-destructive/20 hover:bg-destructive/40 flex items-center justify-center text-destructive-foreground"
         aria-label={`Remove ${site.label}`}
@@ -116,14 +116,15 @@ function AddSiteModal({ onAdd, onClose, nextShortcut }: {
       <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-foreground">Add website</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Name <span className="normal-case tracking-normal text-muted-foreground/50">(optional)</span></label>
+            <label htmlFor="site-label" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Name <span className="normal-case tracking-normal text-muted-foreground/50">(optional)</span></label>
             <input
+              id="site-label"
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
@@ -133,8 +134,9 @@ function AddSiteModal({ onAdd, onClose, nextShortcut }: {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">URL</label>
+            <label htmlFor="site-url" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">URL</label>
             <input
+              id="site-url"
               type="text"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -180,7 +182,7 @@ export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChang
             <h1 className="text-xl font-semibold text-foreground tracking-tight">Presets</h1>
             <p className="text-sm text-muted-foreground mt-0.5">{sites.length} sites configured</p>
           </div>
-          <button
+          <button type="button"
             onClick={() => setShowModal(true)}
             className={cn(
               "flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors",
@@ -215,10 +217,11 @@ export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChang
           <div className="grid grid-cols-2 gap-4 max-w-sm">
             {(["leftWidth", "rightWidth", "topHeight", "bottomHeight"] as const).map((key) => (
               <div key={key} className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-muted-foreground capitalize">
+                <label htmlFor={`window-${key}`} className="text-xs font-medium text-muted-foreground capitalize">
                   {key.replace(/([A-Z])/g, " $1").trim()} %
                 </label>
                 <input
+                  id={`window-${key}`}
                   type="number"
                   min={10}
                   max={100}
@@ -229,7 +232,7 @@ export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChang
               </div>
             ))}
           </div>
-          <button
+          <button type="button"
             onClick={handleSaveSizes}
             className="mt-4 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-tab-hover transition-colors"
           >

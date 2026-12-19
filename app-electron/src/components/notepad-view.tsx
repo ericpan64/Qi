@@ -186,7 +186,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
                 </span>
               )}
               {tabs.length > 1 && (
-                <button
+                <button type="button"
                   onClick={(e) => { e.stopPropagation(); closeTab(tab.id) }}
                   className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive-foreground"
                   aria-label={`Close tab ${tabLabel(tab)}`}
@@ -196,7 +196,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
               )}
             </div>
           ))}
-          <button
+          <button type="button"
             onClick={addTab}
             className="flex items-center justify-center px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-tab-hover transition-colors shrink-0"
             aria-label="Add tab"
@@ -206,7 +206,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
         </div>
 
         <div className="flex items-center gap-1 px-3 shrink-0 border-l border-border">
-          <button
+          <button type="button"
             onClick={formatJson}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
             title="Format JSON"
@@ -214,7 +214,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             <Code2 className="w-3.5 h-3.5" />
             <span>JSON</span>
           </button>
-          <button
+          <button type="button"
             onClick={togglePreview}
             aria-pressed={previewing}
             className={cn(
@@ -226,7 +226,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             <Eye className="w-3.5 h-3.5" />
             <span>MD</span>
           </button>
-          <button
+          <button type="button"
             onClick={stashNote}
             disabled={!current?.content}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors disabled:opacity-40 disabled:pointer-events-none"
@@ -241,7 +241,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             )}
             <span>Stash</span>
           </button>
-          <button
+          <button type="button"
             onClick={clearAll}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-destructive hover:bg-tab-hover rounded-md transition-colors"
             title="Clear all tabs"

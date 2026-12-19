@@ -32,7 +32,7 @@ export function ViewSwitcher({ index, onPick }: ViewSwitcherProps) {
         className="flex gap-1 p-2 rounded-xl bg-surface border border-border shadow-lg pointer-events-auto select-none"
       >
         {NAV_ITEMS.map(({ view, title, icon: Icon }, i) => (
-          <button
+          <button type="button"
             key={view}
             role="option"
             aria-selected={i === index}

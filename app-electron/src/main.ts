@@ -129,7 +129,7 @@ let mainWindow: BrowserWindow | null = null;
 let isQuitting = false;
 
 function createWindow(): void {
-  mainWindow = new BrowserWindow({
+  const win = new BrowserWindow({
     width: 900,
     height: 700,
     show: false,
@@ -142,19 +142,20 @@ function createWindow(): void {
       webviewTag: true,
     },
   });
+  mainWindow = win;
 
   // Follow the user across desktops (macOS Spaces / Linux workspaces) so the
   // toggle shortcut always acts on the desktop they are looking at
   mainWindow.setVisibleOnAllWorkspaces(true);
 
-  mainWindow.once('ready-to-show', () => mainWindow!.show());
+  win.once('ready-to-show', () => win.show());
 
   // On macOS, hide instead of destroying so Alt+Space / dock click can restore
   if (process.platform === 'darwin') {
     mainWindow.on('close', (e) => {
       if (!isQuitting) {
         e.preventDefault();
-        mainWindow!.hide();
+        win.hide();
       }
     });
   }
@@ -208,8 +209,9 @@ let switcherOpen = false;
 
 // Shortcuts that work the same on the host page and inside a focused webview
 function handleInput(event: Electron.Event, input: Electron.Input): void {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  const send = (channel: string, arg: unknown) => mainWindow!.webContents.send(channel, arg);
+  const win = mainWindow;
+  if (!win || win.isDestroyed()) return;
+  const send = (channel: string, arg: unknown) => win.webContents.send(channel, arg);
 
   // Cmd/Ctrl+digit jumps to a site
   if (input.type === 'keyDown' && (input.meta || input.control) && !input.alt && !input.shift) {

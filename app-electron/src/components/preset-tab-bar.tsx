@@ -177,7 +177,7 @@ export function PresetTabBar({
               {temp.label}
             </span>
             <ShortcutBadge shortcut={temp.shortcut} isActive={isActive} />
-            <button
+            <button type="button"
               onClick={(e) => { e.stopPropagation(); onCloseTemp(temp.id) }}
               title="Close temporary tab (⌘W)"
               aria-label={`Close temporary tab ${temp.label}`}
@@ -192,7 +192,7 @@ export function PresetTabBar({
       {composingTemp && <TempTabInput onSubmit={onSubmitTemp} onCancel={onCancelTemp} />}
 
       {canAddTemp && !composingTemp && (
-        <button
+        <button type="button"
           onClick={onComposeTemp}
           title={tempsFull ? "Replace the oldest temporary tab (⌘T)" : "New temporary tab (⌘T)"}
           aria-label={tempsFull ? "Replace the oldest temporary tab" : "New temporary tab"}

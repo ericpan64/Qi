@@ -25,7 +25,7 @@ export function LeftSidebar({ activeView, onSelect }: LeftSidebarProps) {
       <div className="w-6 h-px bg-border mb-2" />
 
       {NAV_ITEMS.map(({ view, title, icon: Icon }) => (
-        <button
+        <button type="button"
           key={view}
           onClick={() => onSelect(view)}
           title={title}

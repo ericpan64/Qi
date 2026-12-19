@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!**/out", "!**/.vite", "!**/*.css"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "double", "semicolons": "asNeeded" } },
+  "assist": { "actions": { "source": { "organizeImports": "off" } } },
+  "linter": {
+    "domains": { "react": "recommended" },
+    "rules": {
+      "a11y": {
+        // Qi is keyboard-driven: rename and new-item inputs take focus as soon as they appear
+        "noAutofocus": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Tabs and stash entries hold a nested close or delete button, and a <button> cannot contain
+      // a button, so the outer element is a div or li with role="button" and its own key handling.
+      // The list checkbox is a styled button with role="checkbox". A note tab's name also renames
+      // on double-click, and F2 does the same from the keyboard.
+      "includes": [
+        "src/components/preset-tab-bar.tsx",
+        "src/components/notepad-view.tsx",
+        "src/components/stash-view.tsx",
+        "src/components/lists-view.tsx"
+      ],
+      "linter": { "rules": { "a11y": { "useSemanticElements": "off", "noStaticElementInteractions": "off" } } }
+    }
+  ]
+}

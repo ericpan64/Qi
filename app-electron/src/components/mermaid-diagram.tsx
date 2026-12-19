@@ -47,6 +47,7 @@ export function MermaidDiagram({ source }: { source: string }) {
   }, [id, source])
 
   if (state.status === "ready") {
+    // biome-ignore lint/security/noDangerouslySetInnerHtml: mermaid renders with securityLevel "strict", which sanitizes the SVG
     return <div className="mermaid-diagram" dangerouslySetInnerHTML={{ __html: state.svg }} />
   }
 

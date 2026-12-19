@@ -31,7 +31,7 @@ function NavButton({ onClick, title, disabled, children }: {
   children: React.ReactNode
 }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       title={title}
       aria-label={title}
