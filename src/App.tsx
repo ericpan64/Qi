@@ -3,6 +3,7 @@ import { PresetTabBar } from "@/components/preset-tab-bar"
 import { BrowserView, type NavState } from "@/components/browser-view"
 import { BrowserToolbar } from "@/components/browser-toolbar"
 import { NotepadView } from "@/components/notepad-view"
+import { HomeView } from "@/components/home-view"
 import { SettingsView } from "@/components/settings-view"
 import { LeftSidebar, NAV_ITEMS } from "@/components/left-sidebar"
 import { ViewSwitcher, stepSwitcher } from "@/components/view-switcher"
@@ -21,12 +22,12 @@ import {
 import { DEFAULT_SEARCH_URL, type PresetSite, type QiList } from "@/shared/schema"
 import { withBaseHref } from "@/lib/base-href"
 
-export type ViewMode = "browser" | "notepad" | "settings" | "stash" | "lists"
+export type ViewMode = "browser" | "home" | "notepad" | "lists" | "stash" | "settings"
 
 export default function App() {
   const [sites, setSites] = useState<PresetSite[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [view, setView] = useState<ViewMode>("settings")
+  const [view, setView] = useState<ViewMode>("home")
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -397,14 +398,8 @@ export default function App() {
         />
 
         <main className="flex flex-col flex-1 min-h-0">
-          {view === "settings" && (
-            <SettingsView
-              sites={sites}
-              onSitesChange={setSites}
-              searchUrl={searchUrl}
-              onSearchUrlChange={handleSearchUrlChange}
-            />
-          )}
+          {view === "home" && <HomeView sites={sites} onSitesChange={setSites} />}
+          {view === "settings" && <SettingsView searchUrl={searchUrl} onSearchUrlChange={handleSearchUrlChange} />}
           {view === "notepad" && (
             <NotepadView
               tabs={scratchTabs}
@@ -443,7 +438,7 @@ export default function App() {
             ))}
             {!activeSite && (
               <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                Select a site from the tab bar or add one in Settings.
+                Select a site from the tab bar or add one in Home.
               </div>
             )}
           </div>
