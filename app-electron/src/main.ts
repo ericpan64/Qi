@@ -156,19 +156,27 @@ function parseStore(raw: string): StoreData {
   return parsed;
 }
 
-// Write to a temporary file, flush it to disk, then rename it over the store. The rename is
-// atomic, so a crash leaves either the old store or the new one, never a partial file.
+// Write to a unique temporary file, flush it to disk, then rename it over the store. The
+// rename is atomic, so a crash leaves either the old store or the new one, never a partial
+// file. writeFileSync writes every byte; a raw writeSync can return a short count.
 function writeStore(data: StoreData): void {
   const storePath = getStorePath();
-  const tmpPath = `${storePath}.tmp`;
-  const fd = fs.openSync(tmpPath, 'w');
+  const tmpPath = `${storePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  let fd: number | undefined;
   try {
-    fs.writeSync(fd, JSON.stringify(data, null, 2));
+    fd = fs.openSync(tmpPath, 'w');
+    fs.writeFileSync(fd, JSON.stringify(data, null, 2), 'utf-8');
     fs.fsyncSync(fd);
-  } finally {
     fs.closeSync(fd);
+    fd = undefined;
+    fs.renameSync(tmpPath, storePath);
+  } catch (err) {
+    if (fd !== undefined) {
+      try { fs.closeSync(fd); } catch { /* already closed or never opened cleanly */ }
+    }
+    try { fs.unlinkSync(tmpPath); } catch { /* temp file may already be gone */ }
+    throw err;
   }
-  fs.renameSync(tmpPath, storePath);
 }
 
 // --- Stash (raw .txt files on disk) ---

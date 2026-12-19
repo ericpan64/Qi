@@ -76,7 +76,11 @@ export default function App() {
       if (data.lists?.length) setLists(data.lists)
       if (data.searchUrl) setSearchUrl(data.searchUrl)
       setLoaded(true)
-    }).catch(() => setLoaded(true))
+    }).catch((err) => {
+      // Keep loaded false: autosave would otherwise write the empty default state over a
+      // store that failed to load.
+      console.error('Qi: could not load store', err)
+    })
   }, [])
 
   // Auto-save scratch tabs (debounced)
