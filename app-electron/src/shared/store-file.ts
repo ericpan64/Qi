@@ -17,7 +17,11 @@ export const DEFAULT_STORE: StoreData = {
   searchUrl: DEFAULT_SEARCH_URL,
 };
 
-const tabNumber = (id: string) => Number(id.slice(1)) || 0;
+const tabNumber = (id: string) => {
+  if (!/^_\d+$/.test(id)) return 0;
+  const value = Number(id.slice(1));
+  return Number.isSafeInteger(value) ? value : 0;
+};
 
 export const maxTabNumber = (tabs: NoteTab[]) =>
   tabs.reduce((max, t) => Math.max(max, tabNumber(t.id)), 0);
@@ -105,6 +109,22 @@ function repairTabs(tabs: z.output<typeof StoredTab>[]): NoteTab[] {
   });
 }
 
+// Website ids must be unique: rename, remove, and selection all key off id, so a duplicate
+// would act on every site sharing it.
+function repairWebsites(websites: z.output<typeof StoredSite>[]): StoreData['websites'] {
+  const seen = new Set<string>();
+  return websites.map((w, i) => {
+    const id = w.id && !seen.has(w.id) ? w.id : crypto.randomUUID();
+    seen.add(id);
+    return {
+      id,
+      label: w.label ?? w.name ?? '',
+      url: w.url,
+      shortcut: w.shortcut ?? i + 1,
+    };
+  });
+}
+
 // List and item ids must be unique: the view selects, updates, and deletes by id, so a duplicate
 // would act on every list (or item) sharing it.
 function repairLists(lists: z.output<typeof StoredList>[], now: number): QiList[] {
@@ -130,12 +150,7 @@ export function parseStoreFile(json: unknown, now = Date.now()): StoreData {
   const file = StoredFile.parse(json);
   const scratchTabs = repairTabs(file.scratchTabs);
   return {
-    websites: file.websites.map((w, i) => ({
-      id: w.id ?? crypto.randomUUID(),
-      label: w.label ?? w.name ?? '',
-      url: w.url,
-      shortcut: w.shortcut ?? i + 1,
-    })),
+    websites: repairWebsites(file.websites),
     windowSizes: file.windowSizes,
     scratchTabs,
     lastTabNumber: Math.max(file.lastTabNumber, maxTabNumber(scratchTabs)),
