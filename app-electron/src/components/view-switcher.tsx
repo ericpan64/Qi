@@ -10,7 +10,7 @@ export function stepSwitcher(
   dir: 1 | -1,
   current: number,
   fallback: number,
-  count: number
+  count: number,
 ): number {
   if (open === null && current < 0) return fallback
   return ((open ?? current) + dir + count) % count
@@ -32,7 +32,8 @@ export function ViewSwitcher({ index, onPick }: ViewSwitcherProps) {
         className="flex gap-1 p-2 rounded-xl bg-surface border border-border shadow-lg pointer-events-auto select-none"
       >
         {NAV_ITEMS.map(({ view, title, icon: Icon }, i) => (
-          <button type="button"
+          <button
+            type="button"
             key={view}
             role="option"
             aria-selected={i === index}
@@ -43,7 +44,7 @@ export function ViewSwitcher({ index, onPick }: ViewSwitcherProps) {
               "flex flex-col items-center justify-center gap-1.5 w-16 h-16 rounded-lg transition-colors duration-100",
               i === index
                 ? "bg-primary/15 text-primary"
-                : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+                : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
             )}
           >
             <Icon className="w-5 h-5" />

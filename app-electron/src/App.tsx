@@ -9,7 +9,13 @@ import { ViewSwitcher, stepSwitcher } from "@/components/view-switcher"
 import { StashView } from "@/components/stash-view"
 import { ListsView } from "@/components/lists-view"
 import {
-  fitTempPages, freeShortcuts, hostname, mostRecent, placeTempPage, tempCapacity, toTempUrl,
+  fitTempPages,
+  freeShortcuts,
+  hostname,
+  mostRecent,
+  placeTempPage,
+  tempCapacity,
+  toTempUrl,
   type TempPage,
 } from "@/lib/temp-tab"
 import { DEFAULT_SEARCH_URL, type PresetSite, type QiList } from "@/shared/schema"
@@ -46,15 +52,18 @@ export default function App() {
 
   // Load persisted data on mount
   useEffect(() => {
-    window.electronAPI?.loadStore().then((data) => {
-      setSites(data.websites)
-      if (data.websites.length) setActiveId(data.websites[0].id)
-      setScratchTabs(data.scratchTabs)
-      setLastTabNumber(data.lastTabNumber)
-      setLists(data.lists)
-      setSearchUrl(data.searchUrl)
-      setLoaded(true)
-    }).catch(() => setLoaded(true))
+    window.electronAPI
+      ?.loadStore()
+      .then((data) => {
+        setSites(data.websites)
+        if (data.websites.length) setActiveId(data.websites[0].id)
+        setScratchTabs(data.scratchTabs)
+        setLastTabNumber(data.lastTabNumber)
+        setLists(data.lists)
+        setSearchUrl(data.searchUrl)
+        setLoaded(true)
+      })
+      .catch(() => setLoaded(true))
   }, [])
 
   // Auto-save scratch tabs (debounced)
@@ -64,7 +73,9 @@ export default function App() {
     saveTimeout.current = setTimeout(() => {
       window.electronAPI?.saveScratchTabs(scratchTabs, lastTabNumber)
     }, 500)
-    return () => { if (saveTimeout.current) clearTimeout(saveTimeout.current) }
+    return () => {
+      if (saveTimeout.current) clearTimeout(saveTimeout.current)
+    }
   }, [scratchTabs, lastTabNumber, loaded])
 
   // Auto-save lists (debounced). pendingLists holds an edit the timer hasn't written yet.
@@ -77,7 +88,9 @@ export default function App() {
       pendingLists.current = null
       window.electronAPI?.saveLists(lists)
     }, 500)
-    return () => { if (listsSaveTimeout.current) clearTimeout(listsSaveTimeout.current) }
+    return () => {
+      if (listsSaveTimeout.current) clearTimeout(listsSaveTimeout.current)
+    }
   }, [lists, loaded])
 
   // Quitting tears the renderer down before the debounce fires, so write any pending edit now
@@ -150,7 +163,7 @@ export default function App() {
         }
       }
     },
-    [sites]
+    [sites],
   )
 
   useEffect(() => {
@@ -254,9 +267,11 @@ export default function App() {
     return window.electronAPI?.onTempTab((command) => {
       const c = tempCommands.current
       if (command.action === "open") c.openLinkInTemp(command.url)
-      else if (command.action === "new") { if (c.tempCap > 0) setComposingTemp(true) }
-      else if (c.composingTemp) setComposingTemp(false)
-      else if (c.view === "browser" && c.activeId && c.tempPages.some((t) => t.id === c.activeId)) c.closeTemp(c.activeId)
+      else if (command.action === "new") {
+        if (c.tempCap > 0) setComposingTemp(true)
+      } else if (c.composingTemp) setComposingTemp(false)
+      else if (c.view === "browser" && c.activeId && c.tempPages.some((t) => t.id === c.activeId))
+        c.closeTemp(c.activeId)
     })
   }, [])
 
@@ -312,7 +327,7 @@ export default function App() {
       if (!api) throw new Error("Stash unavailable")
       // baseURI is already absolute and accounts for any <base> the page sets
       const { html, baseURI } = await wv.executeJavaScript<{ html: string; baseURI: string }>(
-        "({ html: document.documentElement.outerHTML, baseURI: document.baseURI })"
+        "({ html: document.documentElement.outerHTML, baseURI: document.baseURI })",
       )
       const title = wv.getTitle() || activeSite?.label || "page"
       await api.saveStash(title, withBaseHref(html, baseURI))
@@ -326,9 +341,7 @@ export default function App() {
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground font-sans">
       <LeftSidebar activeView={view} onSelect={selectView} />
 
-      {switcherIndex !== null && (
-        <ViewSwitcher index={switcherIndex} onPick={selectView} />
-      )}
+      {switcherIndex !== null && <ViewSwitcher index={switcherIndex} onPick={selectView} />}
 
       <div className="flex flex-col flex-1 min-w-0">
         <PresetTabBar
@@ -381,10 +394,7 @@ export default function App() {
           )}
 
           {/* Browser pane, always mounted to preserve webview state */}
-          <div
-            className="flex-1 relative min-h-0"
-            style={{ display: view === "browser" ? "flex" : "none" }}
-          >
+          <div className="flex-1 relative min-h-0" style={{ display: view === "browser" ? "flex" : "none" }}>
             {tabs.map((site) => (
               <BrowserView
                 key={site.id}

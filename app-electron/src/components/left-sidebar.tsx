@@ -25,7 +25,8 @@ export function LeftSidebar({ activeView, onSelect }: LeftSidebarProps) {
       <div className="w-6 h-px bg-border mb-2" />
 
       {NAV_ITEMS.map(({ view, title, icon: Icon }) => (
-        <button type="button"
+        <button
+          type="button"
           key={view}
           onClick={() => onSelect(view)}
           title={title}
@@ -34,7 +35,7 @@ export function LeftSidebar({ activeView, onSelect }: LeftSidebarProps) {
             "flex items-center justify-center w-8 h-8 rounded-lg transition-colors duration-150",
             activeView === view
               ? "bg-primary/15 text-primary"
-              : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+              : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
           )}
         >
           <Icon className="w-4 h-4" />

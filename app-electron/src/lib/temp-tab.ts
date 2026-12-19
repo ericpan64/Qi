@@ -49,10 +49,19 @@ export function placeTempPage(temps: TempPage[], page: TempPage, cap: number, re
 // Close the least recently opened pages that no longer fit. Returns the same array when all fit.
 export function fitTempPages(temps: TempPage[], cap: number): TempPage[] {
   if (temps.length <= cap) return temps
-  const keep = new Set([...temps].sort((a, b) => b.openedAt - a.openedAt).slice(0, Math.max(cap, 0)).map((t) => t.id))
+  const keep = new Set(
+    [...temps]
+      .sort((a, b) => b.openedAt - a.openedAt)
+      .slice(0, Math.max(cap, 0))
+      .map((t) => t.id),
+  )
   return temps.filter((t) => keep.has(t.id))
 }
 
 export const hostname = (url: string) => {
-  try { return new URL(url).hostname } catch { return url }
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
 }

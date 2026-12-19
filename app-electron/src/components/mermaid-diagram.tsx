@@ -2,10 +2,7 @@ import { useEffect, useId, useState } from "react"
 
 type Mermaid = typeof import("mermaid").default
 
-type DiagramState =
-  | { status: "loading" }
-  | { status: "ready"; svg: string }
-  | { status: "error"; message: string }
+type DiagramState = { status: "loading" } | { status: "ready"; svg: string } | { status: "error"; message: string }
 
 let mermaidPromise: Promise<Mermaid> | null = null
 
@@ -39,7 +36,7 @@ export function MermaidDiagram({ source }: { source: string }) {
         },
         (err: unknown) => {
           if (!cancelled) setState({ status: "error", message: err instanceof Error ? err.message : String(err) })
-        }
+        },
       )
     return () => {
       cancelled = true

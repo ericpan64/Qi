@@ -51,12 +51,12 @@ export function BrowserView({ site, visible, onWebviewRef, onNavStateChange }: B
       // tab instead. React drops a boolean `true` on this unknown attribute, so pass a string.
       allowpopups={"true" as unknown as boolean}
       style={{
-        width: '100%',
-        height: '100%',
-        position: 'absolute',
+        width: "100%",
+        height: "100%",
+        position: "absolute",
         top: 0,
         left: 0,
-        display: visible ? 'flex' : 'none',
+        display: visible ? "flex" : "none",
       }}
     />
   )

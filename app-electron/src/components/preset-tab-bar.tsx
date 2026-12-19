@@ -28,10 +28,10 @@ function ShortcutBadge({ shortcut, isActive }: { shortcut: number | string; isAc
         "transition-colors duration-150",
         isActive
           ? "border-border bg-muted text-muted-foreground"
-          : "border-border/40 bg-muted/30 text-muted-foreground/40 group-hover:border-border/60 group-hover:text-muted-foreground/60"
+          : "border-border/40 bg-muted/30 text-muted-foreground/40 group-hover:border-border/60 group-hover:text-muted-foreground/60",
       )}
     >
-      <span className="text-[10px] leading-none">{'⌘'}</span>
+      <span className="text-[10px] leading-none">{"⌘"}</span>
       <span>{shortcut}</span>
     </span>
   )
@@ -61,8 +61,18 @@ function TempTabInput({ onSubmit, onCancel }: { onSubmit: (text: string) => void
 }
 
 export function PresetTabBar({
-  sites, temps, activeId, onSelect, onRename,
-  canAddTemp, tempsFull, composingTemp, onComposeTemp, onSubmitTemp, onCancelTemp, onCloseTemp,
+  sites,
+  temps,
+  activeId,
+  onSelect,
+  onRename,
+  canAddTemp,
+  tempsFull,
+  composingTemp,
+  onComposeTemp,
+  onSubmitTemp,
+  onCancelTemp,
+  onCloseTemp,
 }: PresetTabBarProps) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draftLabel, setDraftLabel] = useState("")
@@ -96,8 +106,13 @@ export function PresetTabBar({
             onDoubleClick={() => startRename(site)}
             onKeyDown={(e) => {
               if (isEditing) return
-              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(site) }
-              else if (e.key === "F2") { e.preventDefault(); startRename(site) }
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onSelect(site)
+              } else if (e.key === "F2") {
+                e.preventDefault()
+                startRename(site)
+              }
             }}
             title="Double-click or press F2 to rename"
             aria-label={site.label || hostname(site.url)}
@@ -106,12 +121,10 @@ export function PresetTabBar({
               "border-r border-border",
               isActive
                 ? "bg-background text-foreground"
-                : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+                : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
             )}
           >
-            {isActive && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-tab-active rounded-t-full" />
-            )}
+            {isActive && <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-tab-active rounded-t-full" />}
             {isEditing ? (
               <input
                 autoFocus
@@ -132,17 +145,22 @@ export function PresetTabBar({
                   }
                 }}
                 onBlur={() => {
-                  if (skipBlurCommit.current) { skipBlurCommit.current = false; return }
+                  if (skipBlurCommit.current) {
+                    skipBlurCommit.current = false
+                    return
+                  }
                   commitRename()
                 }}
                 spellCheck={false}
                 aria-label={`Rename tab ${site.label || hostname(site.url)}`}
                 className="w-full text-xs font-medium text-center leading-none mb-1.5 bg-background text-foreground px-1 py-0.5 rounded-sm outline-none border border-border placeholder:text-muted-foreground/40"
               />
-            ) : site.label && (
-              <span className="text-xs font-medium truncate whitespace-pre w-full text-center leading-none mb-1.5">
-                {site.label}
-              </span>
+            ) : (
+              site.label && (
+                <span className="text-xs font-medium truncate whitespace-pre w-full text-center leading-none mb-1.5">
+                  {site.label}
+                </span>
+              )
             )}
             <ShortcutBadge shortcut={site.shortcut} isActive={isActive} />
           </div>
@@ -158,7 +176,10 @@ export function PresetTabBar({
             tabIndex={0}
             onClick={() => onSelect(temp)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(temp) }
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onSelect(temp)
+              }
             }}
             title={`Temporary tab: ${temp.url}`}
             aria-label={`Temporary tab ${temp.label}`}
@@ -167,18 +188,20 @@ export function PresetTabBar({
               "border-r border-dashed border-border",
               isActive
                 ? "bg-background text-foreground"
-                : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+                : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
             )}
           >
-            {isActive && (
-              <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-tab-active/50 rounded-t-full" />
-            )}
+            {isActive && <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-tab-active/50 rounded-t-full" />}
             <span className="text-xs italic truncate whitespace-pre w-full text-center leading-none mb-1.5">
               {temp.label}
             </span>
             <ShortcutBadge shortcut={temp.shortcut} isActive={isActive} />
-            <button type="button"
-              onClick={(e) => { e.stopPropagation(); onCloseTemp(temp.id) }}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onCloseTemp(temp.id)
+              }}
               title="Close temporary tab (⌘W)"
               aria-label={`Close temporary tab ${temp.label}`}
               className="absolute top-1 right-1 flex items-center justify-center w-4 h-4 rounded-sm opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-foreground hover:bg-muted transition-opacity"
@@ -192,7 +215,8 @@ export function PresetTabBar({
       {composingTemp && <TempTabInput onSubmit={onSubmitTemp} onCancel={onCancelTemp} />}
 
       {canAddTemp && !composingTemp && (
-        <button type="button"
+        <button
+          type="button"
           onClick={onComposeTemp}
           title={tempsFull ? "Replace the oldest temporary tab (⌘T)" : "New temporary tab (⌘T)"}
           aria-label={tempsFull ? "Replace the oldest temporary tab" : "New temporary tab"}

@@ -29,18 +29,25 @@ function SearchUrlSetting({ searchUrl, onChange }: { searchUrl: string; onChange
     <div className="border-t border-border pt-8 mb-8">
       <h2 className="text-sm font-semibold text-foreground mb-1">Temporary tab search</h2>
       <p className="text-xs text-muted-foreground mb-5">
-        Text typed into a new temporary tab (⌘T) that isn't a URL is searched here. Put <code className="font-mono">{"{query}"}</code> where the search terms go.
+        Text typed into a new temporary tab (⌘T) that isn't a URL is searched here. Put{" "}
+        <code className="font-mono">{"{query}"}</code> where the search terms go.
       </p>
       <div className="flex items-center gap-2 max-w-xl">
         <input
           value={draft}
-          onChange={(e) => { setDraft(e.target.value); setStatus("idle") }}
-          onKeyDown={(e) => { if (e.key === "Enter" && valid) save() }}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            setStatus("idle")
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && valid) save()
+          }}
           spellCheck={false}
           aria-label="Search URL"
           className="flex-1 bg-input border border-border rounded-lg px-3 py-2 text-sm text-foreground font-mono outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors"
         />
-        <button type="button"
+        <button
+          type="button"
           onClick={save}
           disabled={!valid || draft.trim() === searchUrl}
           className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-tab-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -51,7 +58,11 @@ function SearchUrlSetting({ searchUrl, onChange }: { searchUrl: string; onChange
       <p className={cn("text-xs mt-2", valid && status !== "error" ? "text-muted-foreground" : "text-destructive")}>
         {!valid
           ? "Must start with http:// or https:// and contain {query}"
-          : status === "error" ? "Couldn't save the search URL" : status === "saved" ? "Saved" : "\u00a0"}
+          : status === "error"
+            ? "Couldn't save the search URL"
+            : status === "saved"
+              ? "Saved"
+              : "\u00a0"}
       </p>
     </div>
   )
@@ -59,12 +70,17 @@ function SearchUrlSetting({ searchUrl, onChange }: { searchUrl: string; onChange
 
 function SiteCard({ site, onRemove }: { site: PresetSite; onRemove: () => void }) {
   const domain = (() => {
-    try { return new URL(site.url).hostname } catch { return site.url }
+    try {
+      return new URL(site.url).hostname
+    } catch {
+      return site.url
+    }
   })()
 
   return (
     <div className="group relative bg-card border border-border rounded-xl p-4 flex flex-col items-center gap-3 hover:border-primary/40 transition-all duration-200 hover:shadow-lg hover:shadow-primary/5">
-      <button type="button"
+      <button
+        type="button"
         onClick={onRemove}
         className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 transition-opacity w-6 h-6 rounded-full bg-destructive/20 hover:bg-destructive/40 flex items-center justify-center text-destructive-foreground"
         aria-label={`Remove ${site.label}`}
@@ -81,7 +97,9 @@ function SiteCard({ site, onRemove }: { site: PresetSite; onRemove: () => void }
           src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
           alt={`${site.label} icon`}
           className="w-8 h-8 object-contain"
-          onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
+          onError={(e) => {
+            ;(e.target as HTMLImageElement).style.display = "none"
+          }}
         />
       </div>
 
@@ -95,7 +113,11 @@ function SiteCard({ site, onRemove }: { site: PresetSite; onRemove: () => void }
   )
 }
 
-function AddSiteModal({ onAdd, onClose, nextShortcut }: {
+function AddSiteModal({
+  onAdd,
+  onClose,
+  nextShortcut,
+}: {
   onAdd: (site: Omit<PresetSite, "id">) => void
   onClose: () => void
   nextShortcut: number
@@ -116,13 +138,19 @@ function AddSiteModal({ onAdd, onClose, nextShortcut }: {
       <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-base font-semibold text-foreground">Add website</h2>
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="site-label" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Name <span className="normal-case tracking-normal text-muted-foreground/50">(optional)</span></label>
+            <label htmlFor="site-label" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Name <span className="normal-case tracking-normal text-muted-foreground/50">(optional)</span>
+            </label>
             <input
               id="site-label"
               type="text"
@@ -134,7 +162,9 @@ function AddSiteModal({ onAdd, onClose, nextShortcut }: {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="site-url" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">URL</label>
+            <label htmlFor="site-url" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              URL
+            </label>
             <input
               id="site-url"
               type="text"
@@ -160,7 +190,10 @@ function AddSiteModal({ onAdd, onClose, nextShortcut }: {
 export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChange }: SettingsViewProps) {
   const [showModal, setShowModal] = useState(false)
   const [windowSize, setWindowSize] = useState({
-    leftWidth: 60, rightWidth: 60, topHeight: 60, bottomHeight: 60,
+    leftWidth: 60,
+    rightWidth: 60,
+    topHeight: 60,
+    bottomHeight: 60,
   })
 
   const removeSite = (id: string) => onSitesChange(sites.filter((s) => s.id !== id))
@@ -182,11 +215,12 @@ export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChang
             <h1 className="text-xl font-semibold text-foreground tracking-tight">Presets</h1>
             <p className="text-sm text-muted-foreground mt-0.5">{sites.length} sites configured</p>
           </div>
-          <button type="button"
+          <button
+            type="button"
             onClick={() => setShowModal(true)}
             className={cn(
               "flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors",
-              sites.length >= 9 && "opacity-40 cursor-not-allowed"
+              sites.length >= 9 && "opacity-40 cursor-not-allowed",
             )}
             disabled={sites.length >= 9}
           >
@@ -232,7 +266,8 @@ export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChang
               </div>
             ))}
           </div>
-          <button type="button"
+          <button
+            type="button"
             onClick={handleSaveSizes}
             className="mt-4 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-tab-hover transition-colors"
           >
@@ -242,11 +277,7 @@ export function SettingsView({ sites, onSitesChange, searchUrl, onSearchUrlChang
       </div>
 
       {showModal && (
-        <AddSiteModal
-          onAdd={addSite}
-          onClose={() => setShowModal(false)}
-          nextShortcut={sites.length + 1}
-        />
+        <AddSiteModal onAdd={addSite} onClose={() => setShowModal(false)} nextShortcut={sites.length + 1} />
       )}
     </div>
   )
