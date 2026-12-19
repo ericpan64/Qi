@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Plus, X, Globe } from "lucide-react"
+import { freeShortcuts } from "@/lib/temp-tab"
 import { cn } from "@/lib/utils"
 import type { PresetSite } from "@/shared/schema"
 
@@ -67,8 +68,9 @@ function AddSiteModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!url.trim()) return
-    const normalized = url.startsWith("http") ? url : `https://${url}`
+    const trimmed = url.trim()
+    if (!trimmed) return
+    const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
     onAdd({ label: label.trim(), url: normalized, shortcut: nextShortcut })
     onClose()
   }
@@ -82,6 +84,7 @@ function AddSiteModal({
             type="button"
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
@@ -174,7 +177,11 @@ export function HomeView({ sites, onSitesChange }: HomeViewProps) {
       </div>
 
       {showModal && (
-        <AddSiteModal onAdd={addSite} onClose={() => setShowModal(false)} nextShortcut={sites.length + 1} />
+        <AddSiteModal
+          onAdd={addSite}
+          onClose={() => setShowModal(false)}
+          nextShortcut={freeShortcuts(sites)[0] ?? sites.length + 1}
+        />
       )}
     </div>
   )
