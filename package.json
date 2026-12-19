@@ -34,7 +34,7 @@
     "@electron-forge/plugin-vite": "^8.1.2",
     "@electron-forge/shared-types": "^8.1.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^25.5.2",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
