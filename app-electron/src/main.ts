@@ -133,16 +133,18 @@ function cleanupStaleStoreTemps(): void {
   } catch {
     return;
   }
+  const tmpName = new RegExp(
+    `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+)\\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.tmp$`,
+  );
   for (const name of names) {
-    if (!name.startsWith(prefix) || !name.endsWith('.tmp')) continue;
-    const pid = Number(name.slice(prefix.length).split('.')[0]);
-    if (Number.isInteger(pid) && pid > 0) {
-      try {
-        process.kill(pid, 0);
-        continue;
-      } catch {
-        // Process is gone, so this temp file is leftover from a crash.
-      }
+    const match = tmpName.exec(name);
+    if (!match) continue;
+    const pid = Number(match[1]);
+    try {
+      process.kill(pid, 0);
+      continue;
+    } catch {
+      // Process is gone, so this temp file is leftover from a crash.
     }
     try { fs.unlinkSync(path.join(dir, name)); } catch { /* already removed */ }
   }
