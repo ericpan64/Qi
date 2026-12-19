@@ -96,41 +96,71 @@ function getStorePath(): string {
   return path.join(app.getPath('userData'), 'qi-data.json');
 }
 
+// A missing store is a first launch. A store that exists but can't be parsed is moved aside
+// before falling back to defaults: the renderer saves right after loading, which would
+// otherwise overwrite the user's data with the defaults. Other read errors are thrown, so
+// nothing gets written over a file we could not read.
 function readStore(): StoreData {
+  const storePath = getStorePath();
+  let raw: string;
   try {
-    const raw = fs.readFileSync(getStorePath(), 'utf-8');
-    const parsed = { ...DEFAULT_DATA, ...JSON.parse(raw) };
-
-    // Normalize legacy website entries that used "name" instead of "label"
-    // and may be missing "id" or "shortcut" fields
-    if (Array.isArray(parsed.websites)) {
-      parsed.websites = parsed.websites.map((w: Record<string, unknown>, i: number) => ({
-        id: (w.id as string) || crypto.randomUUID(),
-        label: (w.label as string) || (w.name as string) || '',
-        url: (w.url as string) || '',
-        shortcut: w.shortcut ?? i + 1,
-      }));
-    }
-
-    // Normalize legacy windowSizes keys (e.g. leftWidthPercent becomes leftWidth)
-    const ws = parsed.windowSizes as Record<string, unknown>;
-    parsed.windowSizes = {
-      leftWidth: (ws.leftWidth as number) ?? (ws.leftWidthPercent as number) ?? DEFAULT_DATA.windowSizes.leftWidth,
-      rightWidth: (ws.rightWidth as number) ?? (ws.rightWidthPercent as number) ?? DEFAULT_DATA.windowSizes.rightWidth,
-      topHeight: (ws.topHeight as number) ?? (ws.topHeightPercent as number) ?? DEFAULT_DATA.windowSizes.topHeight,
-      bottomHeight: (ws.bottomHeight as number) ?? (ws.bottomHeightPercent as number) ?? DEFAULT_DATA.windowSizes.bottomHeight,
-    };
-
-    parsed.lists = normalizeLists(parsed.lists);
-
-    return parsed;
-  } catch {
+    raw = fs.readFileSync(storePath, 'utf-8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ...DEFAULT_DATA };
+    throw err;
+  }
+  try {
+    return parseStore(raw);
+  } catch (err) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const backup = storePath.replace(/\.json$/, `.corrupt-${stamp}.json`);
+    fs.renameSync(storePath, backup);
+    console.error(`Qi: could not parse ${storePath}, moved it to ${backup}`, err);
     return { ...DEFAULT_DATA };
   }
 }
 
+function parseStore(raw: string): StoreData {
+  const parsed = { ...DEFAULT_DATA, ...JSON.parse(raw) };
+
+  // Normalize legacy website entries that used "name" instead of "label"
+  // and may be missing "id" or "shortcut" fields
+  if (Array.isArray(parsed.websites)) {
+    parsed.websites = parsed.websites.map((w: Record<string, unknown>, i: number) => ({
+      id: (w.id as string) || crypto.randomUUID(),
+      label: (w.label as string) || (w.name as string) || '',
+      url: (w.url as string) || '',
+      shortcut: w.shortcut ?? i + 1,
+    }));
+  }
+
+  // Normalize legacy windowSizes keys (e.g. leftWidthPercent becomes leftWidth)
+  const ws = parsed.windowSizes as Record<string, unknown>;
+  parsed.windowSizes = {
+    leftWidth: (ws.leftWidth as number) ?? (ws.leftWidthPercent as number) ?? DEFAULT_DATA.windowSizes.leftWidth,
+    rightWidth: (ws.rightWidth as number) ?? (ws.rightWidthPercent as number) ?? DEFAULT_DATA.windowSizes.rightWidth,
+    topHeight: (ws.topHeight as number) ?? (ws.topHeightPercent as number) ?? DEFAULT_DATA.windowSizes.topHeight,
+    bottomHeight: (ws.bottomHeight as number) ?? (ws.bottomHeightPercent as number) ?? DEFAULT_DATA.windowSizes.bottomHeight,
+  };
+
+  parsed.lists = normalizeLists(parsed.lists);
+
+  return parsed;
+}
+
+// Write to a temporary file, flush it to disk, then rename it over the store. The rename is
+// atomic, so a crash leaves either the old store or the new one, never a partial file.
 function writeStore(data: StoreData): void {
-  fs.writeFileSync(getStorePath(), JSON.stringify(data, null, 2), 'utf-8');
+  const storePath = getStorePath();
+  const tmpPath = `${storePath}.tmp`;
+  const fd = fs.openSync(tmpPath, 'w');
+  try {
+    fs.writeSync(fd, JSON.stringify(data, null, 2));
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmpPath, storePath);
 }
 
 // --- Stash (raw .txt files on disk) ---
