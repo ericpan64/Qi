@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { Plus, Trash2, FolderOpen, FileText, Search, X, Eye, Code2, ScanText } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { scrapeText } from "@/lib/scrape"
+import type { StashEntry } from "@/shared/schema"
 
 // Page stashes are raw outerHTML; notes won't start with an <html> tag
 const isHtmlContent = (text: string) => /^\s*<(!doctype html|html[\s>])/i.test(text)

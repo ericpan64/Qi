@@ -1,5 +1,5 @@
 import { useRef, useEffect } from "react"
-import type { PresetSite } from "../App"
+import type { PresetSite } from "@/shared/schema"
 
 export interface NavState {
   canGoBack: boolean

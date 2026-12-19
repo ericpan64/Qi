@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from "react"
 import { Plus, Trash2, Lock, LockOpen, ListChecks, Check, Archive, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import type { ListItem, QiList } from "@/shared/schema"
 
 interface ListsViewProps {
   lists: QiList[]

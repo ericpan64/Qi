@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Plus, X, Globe } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { PresetSite } from "../App"
+import { SearchUrlSchema, type PresetSite } from "@/shared/schema"
 
 interface SettingsViewProps {
   sites: PresetSite[]
@@ -14,7 +14,7 @@ interface SettingsViewProps {
 function SearchUrlSetting({ searchUrl, onChange }: { searchUrl: string; onChange: (next: string) => Promise<void> }) {
   const [draft, setDraft] = useState(searchUrl)
   const [status, setStatus] = useState<"idle" | "saved" | "error">("idle")
-  const valid = /^https?:\/\//i.test(draft.trim()) && draft.includes("{query}")
+  const valid = SearchUrlSchema.safeParse(draft.trim()).success
 
   const save = async () => {
     try {

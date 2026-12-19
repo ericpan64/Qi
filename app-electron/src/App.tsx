@@ -2,23 +2,17 @@ import { useState, useEffect, useCallback, useRef } from "react"
 import { PresetTabBar } from "@/components/preset-tab-bar"
 import { BrowserView, type NavState } from "@/components/browser-view"
 import { BrowserToolbar } from "@/components/browser-toolbar"
-import { NotepadView, dedupeTabIds, maxTabNumber } from "@/components/notepad-view"
+import { NotepadView } from "@/components/notepad-view"
 import { SettingsView } from "@/components/settings-view"
 import { LeftSidebar, NAV_ITEMS } from "@/components/left-sidebar"
 import { ViewSwitcher, stepSwitcher } from "@/components/view-switcher"
 import { StashView } from "@/components/stash-view"
 import { ListsView } from "@/components/lists-view"
 import {
-  DEFAULT_SEARCH_URL, fitTempPages, freeShortcuts, hostname, mostRecent, placeTempPage, tempCapacity, toTempUrl,
+  fitTempPages, freeShortcuts, hostname, mostRecent, placeTempPage, tempCapacity, toTempUrl,
   type TempPage,
 } from "@/lib/temp-tab"
-
-export interface PresetSite {
-  id: string
-  label: string
-  url: string
-  shortcut: number | string
-}
+import { DEFAULT_SEARCH_URL, type PresetSite, type QiList } from "@/shared/schema"
 
 export type ViewMode = "browser" | "notepad" | "settings" | "stash" | "lists"
 
@@ -64,17 +58,12 @@ export default function App() {
   // Load persisted data on mount
   useEffect(() => {
     window.electronAPI?.loadStore().then((data) => {
-      if (data.websites?.length) {
-        setSites(data.websites)
-        setActiveId(data.websites[0].id)
-      }
-      if (data.scratchTabs?.length) {
-        const tabs = dedupeTabIds(data.scratchTabs)
-        setScratchTabs(tabs)
-        setLastTabNumber(Math.max(data.lastTabNumber ?? 0, maxTabNumber(tabs)))
-      }
-      if (data.lists?.length) setLists(data.lists)
-      if (data.searchUrl) setSearchUrl(data.searchUrl)
+      setSites(data.websites)
+      if (data.websites.length) setActiveId(data.websites[0].id)
+      setScratchTabs(data.scratchTabs)
+      setLastTabNumber(data.lastTabNumber)
+      setLists(data.lists)
+      setSearchUrl(data.searchUrl)
       setLoaded(true)
     }).catch(() => setLoaded(true))
   }, [])

@@ -1,6 +1,4 @@
-import type { PresetSite } from "../App"
-
-export const DEFAULT_SEARCH_URL = "https://duckduckgo.com/?q={query}"
+import type { PresetSite } from "@/shared/schema"
 
 // Turn what was typed into the new-tab input into a page to load: a URL as given, a bare
 // domain over https, and anything else as a search.

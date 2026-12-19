@@ -1,33 +1,40 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { NoteTab, PresetSite, QiList, StashEntry, StoreData, WindowSizes } from './shared/schema';
 
-contextBridge.exposeInMainWorld('electronAPI', {
-  loadStore: () => ipcRenderer.invoke('store:load'),
-  saveWebsites: (websites: unknown[]) => ipcRenderer.invoke('store:saveWebsites', websites),
-  saveWindowSizes: (sizes: unknown) => ipcRenderer.invoke('store:saveWindowSizes', sizes),
-  saveScratchTabs: (tabs: unknown[], lastTabNumber: number) => ipcRenderer.invoke('store:saveScratchTabs', tabs, lastTabNumber),
-  saveLists: (lists: unknown[]) => ipcRenderer.invoke('store:saveLists', lists),
-  saveListsSync: (lists: unknown[]) => ipcRenderer.sendSync('store:saveListsSync', lists),
-  listStash: () => ipcRenderer.invoke('stash:list'),
-  searchStash: (query: string) => ipcRenderer.invoke('stash:search', query),
-  readStash: (name: string) => ipcRenderer.invoke('stash:read', name),
-  saveStash: (title: string, content: string) => ipcRenderer.invoke('stash:save', title, content),
-  deleteStash: (name: string) => ipcRenderer.invoke('stash:delete', name),
-  openStashFolder: () => ipcRenderer.invoke('stash:openFolder'),
-  onSwitchTab: (callback: (shortcut: number) => void) => {
-    const handler = (_event: Electron.IpcRendererEvent, shortcut: number) => callback(shortcut);
-    ipcRenderer.on('switch-tab', handler);
-    return () => ipcRenderer.removeListener('switch-tab', handler);
-  },
-  saveSearchUrl: (searchUrl: string) => ipcRenderer.invoke('store:saveSearchUrl', searchUrl),
-  onTempTab: (callback: (command: unknown) => void) => {
-    const handler = (_event: Electron.IpcRendererEvent, command: unknown) => callback(command);
-    ipcRenderer.on('temp-tab', handler);
-    return () => ipcRenderer.removeListener('temp-tab', handler);
-  },
+export type TempTabCommand =
+  | { action: 'new' }
+  | { action: 'close' }
+  | { action: 'open'; url: string };
+
+export type SwitcherAction = 'next' | 'prev' | 'commit' | 'cancel';
+
+function subscribe<T>(channel: string, callback: (value: T) => void): () => void {
+  const handler = (_event: Electron.IpcRendererEvent, value: T) => callback(value);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.removeListener(channel, handler);
+}
+
+const api = {
+  loadStore: (): Promise<StoreData> => ipcRenderer.invoke('store:load'),
+  saveWebsites: (websites: PresetSite[]): Promise<void> => ipcRenderer.invoke('store:saveWebsites', websites),
+  saveWindowSizes: (sizes: WindowSizes): Promise<void> => ipcRenderer.invoke('store:saveWindowSizes', sizes),
+  saveScratchTabs: (tabs: NoteTab[], lastTabNumber: number): Promise<void> =>
+    ipcRenderer.invoke('store:saveScratchTabs', tabs, lastTabNumber),
+  saveLists: (lists: QiList[]): Promise<void> => ipcRenderer.invoke('store:saveLists', lists),
+  saveListsSync: (lists: QiList[]): boolean => ipcRenderer.sendSync('store:saveListsSync', lists),
+  saveSearchUrl: (searchUrl: string): Promise<void> => ipcRenderer.invoke('store:saveSearchUrl', searchUrl),
+  listStash: (): Promise<StashEntry[]> => ipcRenderer.invoke('stash:list'),
+  searchStash: (query: string): Promise<StashEntry[]> => ipcRenderer.invoke('stash:search', query),
+  readStash: (name: string): Promise<string> => ipcRenderer.invoke('stash:read', name),
+  saveStash: (title: string, content: string): Promise<string> => ipcRenderer.invoke('stash:save', title, content),
+  deleteStash: (name: string): Promise<void> => ipcRenderer.invoke('stash:delete', name),
+  openStashFolder: (): Promise<string> => ipcRenderer.invoke('stash:openFolder'),
+  onSwitchTab: (callback: (shortcut: number) => void) => subscribe('switch-tab', callback),
+  onTempTab: (callback: (command: TempTabCommand) => void) => subscribe('temp-tab', callback),
   setSwitcherOpen: (open: boolean) => ipcRenderer.send('switcher:open', open),
-  onSwitcher: (callback: (action: string) => void) => {
-    const handler = (_event: Electron.IpcRendererEvent, action: string) => callback(action);
-    ipcRenderer.on('switcher', handler);
-    return () => ipcRenderer.removeListener('switcher', handler);
-  },
-});
+  onSwitcher: (callback: (action: SwitcherAction) => void) => subscribe('switcher', callback),
+};
+
+export type ElectronAPI = typeof api;
+
+contextBridge.exposeInMainWorld('electronAPI', api);

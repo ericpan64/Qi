@@ -1,103 +1,14 @@
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen, shell } from 'electron';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
+import { StoreDataSchema, type StashEntry, type StoreData } from './shared/schema';
+import { DEFAULT_STORE, parseStoreFile } from './shared/store-file';
 
 // Forge-generated globals
 declare const MAIN_WINDOW_VITE_DEV_SERVER_URL: string;
 declare const MAIN_WINDOW_VITE_NAME: string;
 
 // --- Persistent Store ---
-
-interface Website {
-  id: string;
-  label: string;
-  url: string;
-  shortcut: number | string;
-}
-
-interface WindowSizes {
-  leftWidth: number;
-  rightWidth: number;
-  topHeight: number;
-  bottomHeight: number;
-}
-
-interface StoreData {
-  websites: Website[];
-  windowSizes: WindowSizes;
-  scratchTabs: { id: string; name?: string; content: string }[];
-  lastTabNumber?: number;
-  lists: QiList[];
-  // Where a temporary tab sends a query that isn't a URL; {query} marks the search terms
-  searchUrl: string;
-}
-
-interface ListItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-interface QiList {
-  id: string;
-  goal: string;
-  items: ListItem[];
-  createdAt: number;
-  targetDate?: string;
-  completedAt?: number;
-}
-
-// A real YYYY-MM-DD day. The shape alone admits days like 2024-02-31, which Date rolls into
-// the next month while the overdue check still compares the raw string.
-function isCalendarDay(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [y, m, d] = value.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
-}
-
-// Coerce persisted lists into the expected shape so a hand-edited store can't crash the view.
-// IDs must be unique: the view selects, updates, and deletes by ID, so a duplicate would act on
-// every list (or item) sharing it.
-function normalizeLists(raw: unknown): QiList[] {
-  if (!Array.isArray(raw)) return [];
-  const seen = new Set<string>();
-  const uniqueId = (id: unknown): string => {
-    const next = typeof id === 'string' && id && !seen.has(id) ? id : crypto.randomUUID();
-    seen.add(next);
-    return next;
-  };
-  return raw
-    .filter((l): l is Record<string, unknown> => !!l && typeof l === 'object')
-    .map((l) => ({
-      id: uniqueId(l.id),
-      goal: typeof l.goal === 'string' ? l.goal : '',
-      createdAt: typeof l.createdAt === 'number' ? l.createdAt : Date.now(),
-      ...(isCalendarDay(l.targetDate) ? { targetDate: l.targetDate } : {}),
-      ...(typeof l.completedAt === 'number' && Number.isFinite(l.completedAt)
-        ? { completedAt: l.completedAt }
-        : {}),
-      items: (Array.isArray(l.items) ? l.items : [])
-        .filter((i): i is Record<string, unknown> => !!i && typeof i === 'object')
-        .map((i) => ({
-          id: uniqueId(i.id),
-          text: typeof i.text === 'string' ? i.text : '',
-          done: i.done === true,
-        })),
-    }));
-}
-
-const DEFAULT_DATA: StoreData = {
-  websites: [],
-  windowSizes: { leftWidth: 60, rightWidth: 60, topHeight: 60, bottomHeight: 60 },
-  scratchTabs: [{ id: '_1', content: '' }],
-  lists: [],
-  searchUrl: 'https://duckduckgo.com/?q={query}',
-};
-
-function isSearchUrl(value: unknown): value is string {
-  return typeof value === 'string' && /^https?:\/\//i.test(value) && value.includes('{query}');
-}
 
 function getStorePath(): string {
   return path.join(app.getPath('userData'), 'qi-data.json');
@@ -113,47 +24,18 @@ function readStore(): StoreData {
   try {
     raw = fs.readFileSync(storePath, 'utf-8');
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return { ...DEFAULT_DATA };
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return structuredClone(DEFAULT_STORE);
     throw err;
   }
   try {
-    return parseStore(raw);
+    return parseStoreFile(JSON.parse(raw));
   } catch (err) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const backup = storePath.replace(/\.json$/, `.corrupt-${stamp}.json`);
     fs.renameSync(storePath, backup);
     console.error(`Qi: could not parse ${storePath}, moved it to ${backup}`, err);
-    return { ...DEFAULT_DATA };
+    return structuredClone(DEFAULT_STORE);
   }
-}
-
-function parseStore(raw: string): StoreData {
-  const parsed = { ...DEFAULT_DATA, ...JSON.parse(raw) };
-
-  // Normalize legacy website entries that used "name" instead of "label"
-  // and may be missing "id" or "shortcut" fields
-  if (Array.isArray(parsed.websites)) {
-    parsed.websites = parsed.websites.map((w: Record<string, unknown>, i: number) => ({
-      id: (w.id as string) || crypto.randomUUID(),
-      label: (w.label as string) || (w.name as string) || '',
-      url: (w.url as string) || '',
-      shortcut: w.shortcut ?? i + 1,
-    }));
-  }
-
-  // Normalize legacy windowSizes keys (e.g. leftWidthPercent becomes leftWidth)
-  const ws = parsed.windowSizes as Record<string, unknown>;
-  parsed.windowSizes = {
-    leftWidth: (ws.leftWidth as number) ?? (ws.leftWidthPercent as number) ?? DEFAULT_DATA.windowSizes.leftWidth,
-    rightWidth: (ws.rightWidth as number) ?? (ws.rightWidthPercent as number) ?? DEFAULT_DATA.windowSizes.rightWidth,
-    topHeight: (ws.topHeight as number) ?? (ws.topHeightPercent as number) ?? DEFAULT_DATA.windowSizes.topHeight,
-    bottomHeight: (ws.bottomHeight as number) ?? (ws.bottomHeightPercent as number) ?? DEFAULT_DATA.windowSizes.bottomHeight,
-  };
-
-  parsed.lists = normalizeLists(parsed.lists);
-  if (!isSearchUrl(parsed.searchUrl)) parsed.searchUrl = DEFAULT_DATA.searchUrl;
-
-  return parsed;
 }
 
 // Write to a temporary file, flush it to disk, then rename it over the store. The rename is
@@ -172,13 +54,6 @@ function writeStore(data: StoreData): void {
 }
 
 // --- Stash (raw .txt files on disk) ---
-
-interface StashEntry {
-  name: string;
-  size: number;
-  mtime: number;
-  snippet?: string;
-}
 
 function getStashDir(): string {
   const dir = path.join(app.getPath('userData'), 'stash');
@@ -419,49 +294,36 @@ function toggleVisibility(): void {
 function registerIpc(): void {
   ipcMain.handle('store:load', () => readStore());
 
-  ipcMain.handle('store:saveWebsites', (_e, websites: Website[]) => {
-    const data = readStore();
-    data.websites = websites;
-    writeStore(data);
-    return data.websites;
+  // Payloads from the renderer cross a process boundary, so each is checked before it is stored
+  const fields = StoreDataSchema.shape;
+  const save = (patch: Partial<StoreData>) => writeStore({ ...readStore(), ...patch });
+
+  ipcMain.handle('store:saveWebsites', (_e, websites: unknown) => {
+    save({ websites: fields.websites.parse(websites) });
   });
 
-  ipcMain.handle('store:saveWindowSizes', (_e, sizes: WindowSizes) => {
-    const data = readStore();
-    data.windowSizes = sizes;
-    writeStore(data);
-    return data.windowSizes;
+  ipcMain.handle('store:saveWindowSizes', (_e, sizes: unknown) => {
+    save({ windowSizes: fields.windowSizes.parse(sizes) });
   });
 
-  ipcMain.handle('store:saveScratchTabs', (_e, tabs: { id: string; name?: string; content: string }[], lastTabNumber: number) => {
-    const data = readStore();
-    data.scratchTabs = tabs;
-    data.lastTabNumber = lastTabNumber;
-    writeStore(data);
-    return data.scratchTabs;
+  ipcMain.handle('store:saveScratchTabs', (_e, tabs: unknown, lastTabNumber: unknown) => {
+    save({ scratchTabs: fields.scratchTabs.parse(tabs), lastTabNumber: fields.lastTabNumber.parse(lastTabNumber) });
   });
 
-  ipcMain.handle('store:saveLists', (_e, lists: QiList[]) => {
-    const data = readStore();
-    data.lists = lists;
-    writeStore(data);
-    return data.lists;
+  ipcMain.handle('store:saveLists', (_e, lists: unknown) => {
+    save({ lists: fields.lists.parse(lists) });
   });
 
-  // Blocking variant for the renderer's unload flush: an async invoke may not finish before teardown
-  ipcMain.on('store:saveListsSync', (e, lists: QiList[]) => {
-    const data = readStore();
-    data.lists = lists;
-    writeStore(data);
-    e.returnValue = true;
+  // Blocking variant for the renderer's unload flush: an async invoke may not finish before teardown.
+  // A sync handler must always set returnValue, or the renderer is left waiting.
+  ipcMain.on('store:saveListsSync', (e, lists: unknown) => {
+    const parsed = fields.lists.safeParse(lists);
+    if (parsed.success) save({ lists: parsed.data });
+    e.returnValue = parsed.success;
   });
 
   ipcMain.handle('store:saveSearchUrl', (_e, searchUrl: unknown) => {
-    if (!isSearchUrl(searchUrl)) throw new Error('Search URL must start with http(s):// and contain {query}');
-    const data = readStore();
-    data.searchUrl = searchUrl;
-    writeStore(data);
-    return data.searchUrl;
+    save({ searchUrl: fields.searchUrl.parse(searchUrl) });
   });
 
   ipcMain.on('switcher:open', (_e, open: boolean) => {
