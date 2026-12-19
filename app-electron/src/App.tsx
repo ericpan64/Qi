@@ -8,6 +8,10 @@ import { LeftSidebar, NAV_ITEMS } from "@/components/left-sidebar"
 import { ViewSwitcher, stepSwitcher } from "@/components/view-switcher"
 import { StashView } from "@/components/stash-view"
 import { ListsView } from "@/components/lists-view"
+import {
+  DEFAULT_SEARCH_URL, fitTempPages, freeShortcuts, hostname, mostRecent, placeTempPage, tempCapacity, toTempUrl,
+  type TempPage,
+} from "@/lib/temp-tab"
 
 export interface PresetSite {
   id: string
@@ -46,6 +50,13 @@ export default function App() {
   const [lists, setLists] = useState<QiList[]>([])
   const listsSaveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // Temporary tabs: up to MAX_TEMP_TABS unsaved pages after the favorites
+  const [tempPages, setTempPages] = useState<TempPage[]>([])
+  const [composingTemp, setComposingTemp] = useState(false)
+  const [searchUrl, setSearchUrl] = useState(DEFAULT_SEARCH_URL)
+  // The favorite to return to when the last temporary tab closes
+  const lastFavoriteId = useRef<string | null>(null)
+
   // Browser navigation state
   const webviewRefs = useRef<Record<string, WebviewElement | null>>({})
   const [navStates, setNavStates] = useState<Record<string, NavState>>({})
@@ -63,6 +74,7 @@ export default function App() {
         setLastTabNumber(Math.max(data.lastTabNumber ?? 0, maxTabNumber(tabs)))
       }
       if (data.lists?.length) setLists(data.lists)
+      if (data.searchUrl) setSearchUrl(data.searchUrl)
       setLoaded(true)
     }).catch(() => setLoaded(true))
   }, [])
@@ -101,13 +113,38 @@ export default function App() {
     return () => window.removeEventListener("beforeunload", flush)
   }, [])
 
+  // Each temporary tab takes the next free Cmd+digit, in slot order
+  const tempCap = tempCapacity(sites)
+  const shortcuts = freeShortcuts(sites)
+  const tempTabs: PresetSite[] = tempPages.slice(0, tempCap).map((page, i) => ({
+    id: page.id,
+    url: page.url,
+    label: hostname(navStates[page.id]?.url || page.url),
+    shortcut: shortcuts[i],
+  }))
+  const tabs = [...sites, ...tempTabs]
+
+  // A new favorite can take a slot a temporary tab was using
+  useEffect(() => {
+    setTempPages((prev) => fitTempPages(prev, tempCap))
+    if (tempCap === 0) setComposingTemp(false)
+  }, [tempCap])
+
+  useEffect(() => {
+    if (activeId && sites.some((s) => s.id === activeId)) lastFavoriteId.current = activeId
+  }, [activeId, sites])
+
   // Persist websites when they change
   useEffect(() => {
     if (!loaded) return
     window.electronAPI?.saveWebsites(sites)
+  }, [sites, loaded])
 
-    // Prune stale refs and nav states for removed sites
+  // Prune stale refs and nav states for closed tabs
+  const tempIds = tempPages.map((t) => t.id).join(" ")
+  useEffect(() => {
     const siteIds = new Set(sites.map((s) => s.id))
+    for (const id of tempIds.split(" ")) if (id) siteIds.add(id)
     for (const id of Object.keys(webviewRefs.current)) {
       if (!siteIds.has(id)) delete webviewRefs.current[id]
     }
@@ -118,7 +155,7 @@ export default function App() {
       }
       return Object.keys(next).length === Object.keys(prev).length ? prev : next
     })
-  }, [sites, loaded])
+  }, [sites, tempIds])
 
   // Keyboard shortcuts: Cmd/Ctrl + digit
   const handleKeyDown = useCallback(
@@ -146,13 +183,13 @@ export default function App() {
   // Listen for Cmd+digit from main process (works even when webview has focus)
   useEffect(() => {
     return window.electronAPI?.onSwitchTab((shortcut) => {
-      const match = sites.find((s) => s.shortcut === shortcut)
+      const match = tabs.find((s) => s.shortcut === shortcut)
       if (match) {
         setActiveId(match.id)
         setView("browser")
       }
     })
-  }, [sites])
+  }, [tabs])
 
   // View switcher (Alt+Tab). The main process sends the key actions, because key events from a
   // focused webview never reach this page. The handler reads refs so it subscribes once.
@@ -192,6 +229,61 @@ export default function App() {
     setSwitcher(null)
   }
 
+  // Load a page into a temporary slot (see placeTempPage) and show it
+  const openTemp = (url: string, replaceId?: string) => {
+    if (tempCap === 0) return
+    const page = { id: `temp-${crypto.randomUUID()}`, url, openedAt: Date.now() }
+    setTempPages((prev) => placeTempPage(prev, page, tempCap, replaceId))
+    setComposingTemp(false)
+    setActiveId(page.id)
+    selectView("browser")
+  }
+
+  const submitTemp = (text: string) => {
+    const url = toTempUrl(text, searchUrl)
+    if (url) openTemp(url)
+    else setComposingTemp(false)
+  }
+
+  // A link that asks for a new window replaces the temporary tab showing, else the newest one
+  const openLinkInTemp = (url: string) => {
+    const showing = tempPages.find((t) => t.id === activeId)
+    const target = showing ?? (tempPages.length ? mostRecent(tempPages) : undefined)
+    openTemp(url, target?.id)
+  }
+
+  // Closing the tab that shows moves to its neighbor, or back to the favorite used last
+  const closeTemp = (id: string) => {
+    const at = tempPages.findIndex((t) => t.id === id)
+    if (at < 0) return
+    const rest = tempPages.filter((t) => t.id !== id)
+    setTempPages(rest)
+    if (activeId === id) {
+      const neighbor = rest[Math.min(at, rest.length - 1)]
+      setActiveId(neighbor?.id ?? lastFavoriteId.current ?? sites[0]?.id ?? null)
+    }
+  }
+
+  // Cmd+T, Cmd+W, and new-window links arrive from the main process, because key events and
+  // window requests from a focused webview never reach this page. The handler reads a ref so
+  // it subscribes once.
+  const tempCommands = useRef({ openLinkInTemp, closeTemp, view, activeId, tempPages, composingTemp, tempCap })
+  tempCommands.current = { openLinkInTemp, closeTemp, view, activeId, tempPages, composingTemp, tempCap }
+  useEffect(() => {
+    return window.electronAPI?.onTempTab((command) => {
+      const c = tempCommands.current
+      if (command.action === "open") c.openLinkInTemp(command.url)
+      else if (command.action === "new") { if (c.tempCap > 0) setComposingTemp(true) }
+      else if (c.composingTemp) setComposingTemp(false)
+      else if (c.view === "browser" && c.activeId && c.tempPages.some((t) => t.id === c.activeId)) c.closeTemp(c.activeId)
+    })
+  }, [])
+
+  const handleSearchUrlChange = async (next: string) => {
+    await window.electronAPI?.saveSearchUrl(next)
+    setSearchUrl(next)
+  }
+
   const handleSelectSite = (site: PresetSite) => {
     setActiveId(site.id)
     selectView("browser")
@@ -211,7 +303,7 @@ export default function App() {
   }, [])
 
   // Toolbar actions
-  const activeSite = sites.find((s) => s.id === activeId) ?? null
+  const activeSite = tabs.find((s) => s.id === activeId) ?? null
   const activeNav = (activeId && navStates[activeId]) || { canGoBack: false, canGoForward: false, url: "" }
 
   const handleBack = useCallback(() => {
@@ -260,14 +352,27 @@ export default function App() {
       <div className="flex flex-col flex-1 min-w-0">
         <PresetTabBar
           sites={sites}
+          temps={tempTabs}
           activeId={view === "browser" ? activeId : null}
           onSelect={handleSelectSite}
           onRename={handleRenameSite}
+          canAddTemp={tempCap > 0}
+          tempsFull={tempTabs.length >= tempCap}
+          composingTemp={composingTemp}
+          onComposeTemp={() => setComposingTemp(true)}
+          onSubmitTemp={submitTemp}
+          onCancelTemp={() => setComposingTemp(false)}
+          onCloseTemp={closeTemp}
         />
 
         <main className="flex flex-col flex-1 min-h-0">
           {view === "settings" && (
-            <SettingsView sites={sites} onSitesChange={setSites} />
+            <SettingsView
+              sites={sites}
+              onSitesChange={setSites}
+              searchUrl={searchUrl}
+              onSearchUrlChange={handleSearchUrlChange}
+            />
           )}
           {view === "notepad" && (
             <NotepadView
@@ -299,7 +404,7 @@ export default function App() {
             className="flex-1 relative min-h-0"
             style={{ display: view === "browser" ? "flex" : "none" }}
           >
-            {sites.map((site) => (
+            {tabs.map((site) => (
               <BrowserView
                 key={site.id}
                 site={site}
