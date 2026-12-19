@@ -33,6 +33,7 @@ export default function App() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [view, setView] = useState<ViewMode>("settings")
   const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   // Notepad state (lifted for persistence)
   const [scratchTabs, setScratchTabs] = useState<{ id: string; name?: string; content: string }[]>([
@@ -55,8 +56,8 @@ export default function App() {
   const webviewRefs = useRef<Record<string, WebviewElement | null>>({})
   const [navStates, setNavStates] = useState<Record<string, NavState>>({})
 
-  // Load persisted data on mount
-  useEffect(() => {
+  const loadPersistedStore = useCallback(() => {
+    setLoadError(null)
     window.electronAPI?.loadStore().then((data) => {
       setSites(data.websites)
       if (data.websites.length) setActiveId(data.websites[0].id)
@@ -65,8 +66,18 @@ export default function App() {
       setLists(data.lists)
       setSearchUrl(data.searchUrl)
       setLoaded(true)
-    }).catch(() => setLoaded(true))
+    }).catch((err) => {
+      // Keep loaded false: autosave would otherwise write the empty default state over a
+      // store that failed to load.
+      console.error("Qi: could not load store", err)
+      setLoadError(err instanceof Error ? err.message : String(err))
+    })
   }, [])
+
+  // Load persisted data on mount
+  useEffect(() => {
+    loadPersistedStore()
+  }, [loadPersistedStore])
 
   // Auto-save scratch tabs (debounced)
   useEffect(() => {
@@ -329,6 +340,32 @@ export default function App() {
       return false
     }
   }, [activeId, activeSite])
+
+  if (loadError) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background text-foreground font-sans">
+        <div className="max-w-md px-6 text-center">
+          <p className="text-sm font-medium">Could not load saved data.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{loadError}</p>
+          <button
+            type="button"
+            className="mt-4 rounded-md border border-border px-3 py-1.5 text-sm"
+            onClick={loadPersistedStore}
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!loaded) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background text-foreground font-sans text-sm text-muted-foreground">
+        Loading…
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground font-sans">
