@@ -1,4 +1,4 @@
-import type { ElectronAPI } from '../preload';
+import type { ElectronAPI } from "../preload"
 
 declare global {
   interface WebviewElement extends HTMLElement {
@@ -14,8 +14,6 @@ declare global {
   }
 
   interface Window {
-    electronAPI?: ElectronAPI;
+    electronAPI?: ElectronAPI
   }
 }
-
-export {};

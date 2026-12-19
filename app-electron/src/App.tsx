@@ -9,7 +9,13 @@ import { ViewSwitcher, stepSwitcher } from "@/components/view-switcher"
 import { StashView } from "@/components/stash-view"
 import { ListsView } from "@/components/lists-view"
 import {
-  fitTempPages, freeShortcuts, hostname, mostRecent, placeTempPage, tempCapacity, toTempUrl,
+  fitTempPages,
+  freeShortcuts,
+  hostname,
+  mostRecent,
+  placeTempPage,
+  tempCapacity,
+  toTempUrl,
   type TempPage,
 } from "@/lib/temp-tab"
 import { DEFAULT_SEARCH_URL, type PresetSite, type QiList } from "@/shared/schema"
@@ -47,20 +53,23 @@ export default function App() {
 
   const loadPersistedStore = useCallback(() => {
     setLoadError(null)
-    window.electronAPI?.loadStore().then((data) => {
-      setSites(data.websites)
-      if (data.websites.length) setActiveId(data.websites[0].id)
-      setScratchTabs(data.scratchTabs)
-      setLastTabNumber(data.lastTabNumber)
-      setLists(data.lists)
-      setSearchUrl(data.searchUrl)
-      setLoaded(true)
-    }).catch((err) => {
-      // Keep loaded false: autosave would otherwise write the empty default state over a
-      // store that failed to load.
-      console.error("Qi: could not load store", err)
-      setLoadError(err instanceof Error ? err.message : String(err))
-    })
+    window.electronAPI
+      ?.loadStore()
+      .then((data) => {
+        setSites(data.websites)
+        if (data.websites.length) setActiveId(data.websites[0].id)
+        setScratchTabs(data.scratchTabs)
+        setLastTabNumber(data.lastTabNumber)
+        setLists(data.lists)
+        setSearchUrl(data.searchUrl)
+        setLoaded(true)
+      })
+      .catch((err) => {
+        // Keep loaded false: autosave would otherwise write the empty default state over a
+        // store that failed to load.
+        console.error("Qi: could not load store", err)
+        setLoadError(err instanceof Error ? err.message : String(err))
+      })
   }, [])
 
   // Load persisted data on mount
@@ -75,7 +84,9 @@ export default function App() {
     saveTimeout.current = setTimeout(() => {
       window.electronAPI?.saveScratchTabs(scratchTabs, lastTabNumber)
     }, 500)
-    return () => { if (saveTimeout.current) clearTimeout(saveTimeout.current) }
+    return () => {
+      if (saveTimeout.current) clearTimeout(saveTimeout.current)
+    }
   }, [scratchTabs, lastTabNumber, loaded])
 
   // Auto-save lists (debounced). pendingLists holds an edit the timer hasn't written yet.
@@ -88,7 +99,9 @@ export default function App() {
       pendingLists.current = null
       window.electronAPI?.saveLists(lists)
     }, 500)
-    return () => { if (listsSaveTimeout.current) clearTimeout(listsSaveTimeout.current) }
+    return () => {
+      if (listsSaveTimeout.current) clearTimeout(listsSaveTimeout.current)
+    }
   }, [lists, loaded])
 
   // Quitting tears the renderer down before the debounce fires, so write any pending edit now
@@ -151,7 +164,7 @@ export default function App() {
     (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey) {
         const num = parseInt(e.key, 10)
-        if (!isNaN(num)) {
+        if (!Number.isNaN(num)) {
           const match = sites.find((s) => s.shortcut === num)
           if (match) {
             e.preventDefault()
@@ -161,7 +174,7 @@ export default function App() {
         }
       }
     },
-    [sites]
+    [sites],
   )
 
   useEffect(() => {
@@ -170,15 +183,18 @@ export default function App() {
   }, [handleKeyDown])
 
   // Listen for Cmd+digit from main process (works even when webview has focus)
+  // Read through a ref so the listener subscribes once rather than on every render
+  const tabsRef = useRef(tabs)
+  tabsRef.current = tabs
   useEffect(() => {
     return window.electronAPI?.onSwitchTab((shortcut) => {
-      const match = tabs.find((s) => s.shortcut === shortcut)
+      const match = tabsRef.current.find((s) => s.shortcut === shortcut)
       if (match) {
         setActiveId(match.id)
         setView("browser")
       }
     })
-  }, [tabs])
+  }, [])
 
   // View switcher (Alt+Tab). The main process sends the key actions, because key events from a
   // focused webview never reach this page. The handler reads refs so it subscribes once.
@@ -262,9 +278,11 @@ export default function App() {
     return window.electronAPI?.onTempTab((command) => {
       const c = tempCommands.current
       if (command.action === "open") c.openLinkInTemp(command.url)
-      else if (command.action === "new") { if (c.tempCap > 0) setComposingTemp(true) }
-      else if (c.composingTemp) setComposingTemp(false)
-      else if (c.view === "browser" && c.activeId && c.tempPages.some((t) => t.id === c.activeId)) c.closeTemp(c.activeId)
+      else if (command.action === "new") {
+        if (c.tempCap > 0) setComposingTemp(true)
+      } else if (c.composingTemp) setComposingTemp(false)
+      else if (c.view === "browser" && c.activeId && c.tempPages.some((t) => t.id === c.activeId))
+        c.closeTemp(c.activeId)
     })
   }, [])
 
@@ -320,7 +338,7 @@ export default function App() {
       if (!api) throw new Error("Stash unavailable")
       // baseURI is already absolute and accounts for any <base> the page sets
       const { html, baseURI } = await wv.executeJavaScript<{ html: string; baseURI: string }>(
-        "({ html: document.documentElement.outerHTML, baseURI: document.baseURI })"
+        "({ html: document.documentElement.outerHTML, baseURI: document.baseURI })",
       )
       const title = wv.getTitle() || activeSite?.label || "page"
       await api.saveStash(title, withBaseHref(html, baseURI))
@@ -360,9 +378,7 @@ export default function App() {
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground font-sans">
       <LeftSidebar activeView={view} onSelect={selectView} />
 
-      {switcherIndex !== null && (
-        <ViewSwitcher index={switcherIndex} onPick={selectView} />
-      )}
+      {switcherIndex !== null && <ViewSwitcher index={switcherIndex} onPick={selectView} />}
 
       <div className="flex flex-col flex-1 min-w-0">
         <PresetTabBar
@@ -415,10 +431,7 @@ export default function App() {
           )}
 
           {/* Browser pane, always mounted to preserve webview state */}
-          <div
-            className="flex-1 relative min-h-0"
-            style={{ display: view === "browser" ? "flex" : "none" }}
-          >
+          <div className="flex-1 relative min-h-0" style={{ display: view === "browser" ? "flex" : "none" }}>
             {tabs.map((site) => (
               <BrowserView
                 key={site.id}

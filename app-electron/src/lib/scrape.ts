@@ -61,6 +61,6 @@ export function scrapeText(html: string): string {
     if (body.length >= MIN_ARTICLE_CHARS) return withTitle(article.title?.trim(), body)
   }
 
-  fallbackDoc.querySelectorAll(NOISE).forEach((el) => el.remove())
+  for (const el of fallbackDoc.querySelectorAll(NOISE)) el.remove()
   return withTitle(fallbackDoc.title.trim(), blocksToText(fallbackDoc.body))
 }

@@ -15,7 +15,10 @@ function formatSize(bytes: number): string {
 
 function formatDate(ms: number): string {
   return new Date(ms).toLocaleString(undefined, {
-    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
   })
 }
 
@@ -49,19 +52,28 @@ export function StashView() {
 
   // Debounced so content search doesn't re-read every file on each keystroke
   useEffect(() => {
-    const t = setTimeout(() => {
-      refresh().then((list) => {
-        if (!list) return
-        setSelected((prev) => (prev && list.some((e) => e.name === prev) ? prev : list[0]?.name ?? null))
-      })
-    }, query ? 200 : 0)
+    const t = setTimeout(
+      () => {
+        refresh().then((list) => {
+          if (!list) return
+          setSelected((prev) => (prev && list.some((e) => e.name === prev) ? prev : (list[0]?.name ?? null)))
+        })
+      },
+      query ? 200 : 0,
+    )
     return () => clearTimeout(t)
   }, [refresh, query])
 
   useEffect(() => {
     setMode("rendered")
-    if (!selected) { setContent(""); return }
-    window.electronAPI?.readStash(selected).then(setContent).catch(() => setContent(""))
+    if (!selected) {
+      setContent("")
+      return
+    }
+    window.electronAPI
+      ?.readStash(selected)
+      .then(setContent)
+      .catch(() => setContent(""))
   }, [selected])
 
   const startNote = () => {
@@ -93,13 +105,16 @@ export function StashView() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Escape") setQuery("") }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setQuery("")
+              }}
               placeholder="Search stash..."
               spellCheck={false}
               className="flex-1 min-w-0 bg-transparent text-xs font-mono text-foreground outline-none placeholder:text-muted-foreground/40"
             />
             {query && (
               <button
+                type="button"
                 onClick={() => setQuery("")}
                 className="text-muted-foreground hover:text-foreground"
                 aria-label="Clear search"
@@ -114,6 +129,7 @@ export function StashView() {
         </div>
         <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={startNote}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
             title="New text note"
@@ -122,6 +138,7 @@ export function StashView() {
             <span>Note</span>
           </button>
           <button
+            type="button"
             onClick={() => window.electronAPI?.openStashFolder()}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
             title="Open stash folder"
@@ -133,33 +150,46 @@ export function StashView() {
       </div>
 
       <div className="flex flex-1 min-h-0">
-        <ul className="w-56 shrink-0 border-r border-border overflow-y-auto">
+        <div className="w-56 shrink-0 border-r border-border overflow-y-auto">
           {entries.length === 0 && query && (
-            <li className="px-3 py-4 text-xs text-muted-foreground">
-              No matches for "{query}".
-            </li>
+            <div className="px-3 py-4 text-xs text-muted-foreground">No matches for "{query}".</div>
           )}
           {total === 0 && !query && (
-            <li className="px-3 py-4 text-xs text-muted-foreground">
+            <div className="px-3 py-4 text-xs text-muted-foreground">
               Nothing stashed yet. Save a page from the browser toolbar or add a note.
-            </li>
+            </div>
           )}
           {entries.map((entry) => (
-            <li
+            <div
               key={entry.name}
-              onClick={() => { setSelected(entry.name); setComposing(false) }}
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                setSelected(entry.name)
+                setComposing(false)
+              }}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault()
+                  setSelected(entry.name)
+                  setComposing(false)
+                }
+              }}
               className={cn(
                 "group flex items-start gap-2 px-3 py-2 cursor-pointer border-b border-border transition-colors duration-150",
                 !composing && selected === entry.name
                   ? "bg-primary/10 text-foreground"
-                  : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+                  : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
               )}
             >
               <FileText className="w-3.5 h-3.5 mt-0.5 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-mono truncate" title={entry.name}>{entry.name}</p>
+                <p className="text-xs font-mono truncate" title={entry.name}>
+                  {entry.name}
+                </p>
                 <p className="text-[10px] text-muted-foreground/60">
-                  {formatDate(entry.mtime)} {'·'} {formatSize(entry.size)}
+                  {formatDate(entry.mtime)} {"·"} {formatSize(entry.size)}
                 </p>
                 {entry.snippet && (
                   <p className="mt-1 text-[10px] font-mono text-muted-foreground/80 line-clamp-2 break-all">
@@ -168,15 +198,19 @@ export function StashView() {
                 )}
               </div>
               <button
-                onClick={(e) => { e.stopPropagation(); deleteEntry(entry.name) }}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  deleteEntry(entry.name)
+                }}
                 className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                 aria-label={`Delete ${entry.name}`}
               >
                 <Trash2 className="w-3 h-3" />
               </button>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
 
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {composing ? (
@@ -190,12 +224,14 @@ export function StashView() {
                   className="flex-1 bg-transparent text-sm font-mono text-foreground outline-none placeholder:text-muted-foreground/40"
                 />
                 <button
+                  type="button"
                   onClick={() => setComposing(false)}
                   className="px-2.5 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
                 >
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={saveNote}
                   disabled={!noteBody.trim()}
                   className="px-2.5 py-1 text-xs font-mono rounded-md bg-primary/15 text-primary hover:bg-primary/25 disabled:opacity-40 transition-colors"
@@ -214,15 +250,22 @@ export function StashView() {
           ) : selected && isHtmlContent(content) ? (
             <>
               <div className="flex items-center gap-1 px-3 py-1.5 border-b border-border shrink-0">
-                {([["rendered", Eye, "Rendered"], ["source", Code2, "Source"], ["scraped", ScanText, "Scraped"]] as const).map(([value, Icon, text]) => (
+                {(
+                  [
+                    ["rendered", Eye, "Rendered"],
+                    ["source", Code2, "Source"],
+                    ["scraped", ScanText, "Scraped"],
+                  ] as const
+                ).map(([value, Icon, text]) => (
                   <button
+                    type="button"
                     key={value}
                     onClick={() => setMode(value)}
                     className={cn(
                       "flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono rounded-md transition-colors",
                       mode === value
                         ? "bg-primary/15 text-primary"
-                        : "text-muted-foreground hover:text-foreground hover:bg-tab-hover"
+                        : "text-muted-foreground hover:text-foreground hover:bg-tab-hover",
                     )}
                   >
                     <Icon className="w-3.5 h-3.5" />

@@ -24,7 +24,12 @@ function normalizeUrl(raw: string): string {
   }
 }
 
-function NavButton({ onClick, title, disabled, children }: {
+function NavButton({
+  onClick,
+  title,
+  disabled,
+  children,
+}: {
   onClick: () => void
   title: string
   disabled?: boolean
@@ -32,6 +37,7 @@ function NavButton({ onClick, title, disabled, children }: {
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={title}
       aria-label={title}
@@ -40,7 +46,7 @@ function NavButton({ onClick, title, disabled, children }: {
         "flex items-center justify-center w-7 h-7 rounded-md transition-colors duration-150",
         disabled
           ? "text-muted-foreground/30 cursor-default"
-          : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+          : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
       )}
     >
       {children}
@@ -48,7 +54,16 @@ function NavButton({ onClick, title, disabled, children }: {
   )
 }
 
-export function BrowserToolbar({ canGoBack, canGoForward, url, onBack, onForward, onHome, onReload, onStashPage }: BrowserToolbarProps) {
+export function BrowserToolbar({
+  canGoBack,
+  canGoForward,
+  url,
+  onBack,
+  onForward,
+  onHome,
+  onReload,
+  onStashPage,
+}: BrowserToolbarProps) {
   const [stashStatus, setStashStatus] = useState<"idle" | "saved" | "failed">("idle")
 
   // Brief checkmark (or X on failure) after a stash attempt
@@ -78,9 +93,7 @@ export function BrowserToolbar({ canGoBack, canGoForward, url, onBack, onForward
       </NavButton>
 
       <div className="ml-2 flex-1 min-w-0">
-        <span className="block text-xs text-muted-foreground truncate font-mono">
-          {normalizeUrl(url)}
-        </span>
+        <span className="block text-xs text-muted-foreground truncate font-mono">{normalizeUrl(url)}</span>
       </div>
 
       <NavButton

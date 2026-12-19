@@ -79,11 +79,9 @@ export function listToMarkdown(list: QiList): string {
   if (list.targetDate) dates.push(`Target ${list.targetDate}.`)
   if (list.completedAt !== undefined) dates.push(`Completed ${dayOf(list.completedAt)}.`)
   parts.push(dates.join(" "))
-  const items = list.items
-    .filter((i) => i.text.trim())
-    .map((i) => `- [${i.done ? "x" : " "}] ${i.text.trim()}`)
+  const items = list.items.filter((i) => i.text.trim()).map((i) => `- [${i.done ? "x" : " "}] ${i.text.trim()}`)
   if (items.length) parts.push(items.join("\n"))
-  return parts.join("\n\n") + "\n"
+  return `${parts.join("\n\n")}\n`
 }
 
 export function ListsView({ lists, onListsChange }: ListsViewProps) {
@@ -115,14 +113,15 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
   }, [selected, lists])
 
   // Each list opens locked, except an untitled one, which has nothing to protect yet
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run only when switching lists, not on every goal keystroke
   useEffect(() => {
     const goal = lists.find((l) => l.id === selectedId)?.goal ?? ""
     goalBefore.current = goal
     setGoalUnlocked(!goal.trim())
     setNewItem("")
-    // Only re-run when switching lists, not on every goal keystroke
   }, [selectedId])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: switching lists refocuses the unlocked goal
   useEffect(() => {
     if (goalUnlocked) goalInput.current?.focus()
   }, [goalUnlocked, selectedId])
@@ -225,6 +224,7 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
         </span>
         <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={addList}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
             title="New list"
@@ -233,6 +233,7 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
             <span>List</span>
           </button>
           <button
+            type="button"
             onClick={stashList}
             disabled={!canStash}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors disabled:opacity-40 disabled:pointer-events-none"
@@ -267,10 +268,11 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                   "group flex items-start gap-2 px-3 py-2 border-b border-border transition-colors duration-150 focus-within:bg-tab-hover",
                   selectedId === list.id
                     ? "bg-primary/10 text-foreground"
-                    : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+                    : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
                 )}
               >
                 <button
+                  type="button"
                   onClick={() => setSelectedId(list.id)}
                   aria-current={selectedId === list.id ? "true" : undefined}
                   className="flex items-start gap-2 flex-1 min-w-0 text-left outline-none cursor-pointer"
@@ -281,7 +283,10 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                     <ListChecks className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                   )}
                   <span className="flex-1 min-w-0">
-                    <span className={cn("block text-xs truncate", !list.goal.trim() && "italic text-muted-foreground/60")} title={list.goal}>
+                    <span
+                      className={cn("block text-xs truncate", !list.goal.trim() && "italic text-muted-foreground/60")}
+                      title={list.goal}
+                    >
                       {list.goal.trim() || "Untitled goal"}
                     </span>
                     <span className="block text-[10px] font-mono text-muted-foreground/60 truncate">
@@ -290,13 +295,15 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                         <> · done {formatDay(dayOf(list.completedAt), false)}</>
                       ) : list.targetDate ? (
                         <span className={cn(isOverdue(list, today) && "text-destructive")}>
-                          {" "}· due {formatDay(list.targetDate, false)}
+                          {" "}
+                          · due {formatDay(list.targetDate, false)}
                         </span>
                       ) : null}
                     </span>
                   </span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => deleteList(list.id)}
                   className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                   aria-label={`Delete list ${list.goal || "Untitled goal"}`}
@@ -314,6 +321,7 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">Goal</span>
                 <button
+                  type="button"
                   // Keep focus in the textarea so its blur doesn't lock before this click toggles
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={goalUnlocked ? lockGoal : unlockGoal}
@@ -324,7 +332,7 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                     "flex items-center gap-1.5 px-2 py-1 text-xs font-mono rounded-md transition-colors disabled:opacity-40",
                     goalUnlocked
                       ? "bg-primary/15 text-primary hover:bg-primary/25"
-                      : "text-muted-foreground hover:text-foreground hover:bg-tab-hover"
+                      : "text-muted-foreground hover:text-foreground hover:bg-tab-hover",
                   )}
                 >
                   {goalUnlocked ? <LockOpen className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -338,7 +346,10 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                   value={selected.goal}
                   onChange={(e) => updateList(selected.id, (l) => ({ ...l, goal: e.target.value }))}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); lockGoal() }
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault()
+                      lockGoal()
+                    }
                     if (e.key === "Escape") revertGoal()
                   }}
                   onBlur={lockGoal}
@@ -365,7 +376,7 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                     onChange={(e) => setTargetDate(e.target.value)}
                     className={cn(
                       "bg-transparent rounded px-1 outline-none hover:bg-tab-hover focus:bg-tab-hover",
-                      isOverdue(selected, today) && "text-destructive"
+                      isOverdue(selected, today) && "text-destructive",
                     )}
                   />
                 </label>
@@ -391,37 +402,58 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
 
               <ul className="flex flex-col">
                 {selected.items.map((item) => (
-                  <li key={item.id} className="group flex items-center gap-2.5 px-1 py-1 rounded-md hover:bg-tab-hover/50">
+                  <li
+                    key={item.id}
+                    className="group flex items-center gap-2.5 px-1 py-1 rounded-md hover:bg-tab-hover/50"
+                  >
                     <button
+                      type="button"
                       role="checkbox"
                       aria-checked={item.done}
                       aria-label={item.done ? "Mark not done" : "Mark done"}
-                      onClick={() => updateItems((items) => items.map((i) => (i.id === item.id ? { ...i, done: !i.done } : i)))}
+                      onClick={() =>
+                        updateItems((items) => items.map((i) => (i.id === item.id ? { ...i, done: !i.done } : i)))
+                      }
                       className={cn(
                         "flex items-center justify-center w-4 h-4 shrink-0 rounded border transition-colors",
                         item.done
                           ? "bg-primary border-primary text-primary-foreground"
-                          : "border-muted-foreground/50 hover:border-primary"
+                          : "border-muted-foreground/50 hover:border-primary",
                       )}
                     >
                       {item.done && <Check className="w-3 h-3" strokeWidth={3} />}
                     </button>
                     <input
-                      ref={(el) => { itemInputs.current[item.id] = el }}
-                      value={item.text}
-                      onChange={(e) => updateItems((items) => items.map((i) => (i.id === item.id ? { ...i, text: e.target.value } : i)))}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") { e.preventDefault(); setPendingFocus("add") }
-                        if (e.key === "Backspace" && !item.text) { e.preventDefault(); removeItem(item.id, true) }
+                      ref={(el) => {
+                        itemInputs.current[item.id] = el
                       }}
-                      onBlur={() => { if (!item.text.trim()) removeItem(item.id) }}
+                      value={item.text}
+                      onChange={(e) =>
+                        updateItems((items) =>
+                          items.map((i) => (i.id === item.id ? { ...i, text: e.target.value } : i)),
+                        )
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          setPendingFocus("add")
+                        }
+                        if (e.key === "Backspace" && !item.text) {
+                          e.preventDefault()
+                          removeItem(item.id, true)
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!item.text.trim()) removeItem(item.id)
+                      }}
                       spellCheck={false}
                       className={cn(
                         "flex-1 min-w-0 bg-transparent text-sm outline-none",
-                        item.done ? "line-through text-muted-foreground" : "text-foreground"
+                        item.done ? "line-through text-muted-foreground" : "text-foreground",
                       )}
                     />
                     <button
+                      type="button"
                       onClick={() => removeItem(item.id)}
                       className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
                       aria-label={`Delete ${item.text}`}
@@ -437,7 +469,10 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
                     value={newItem}
                     onChange={(e) => setNewItem(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") { e.preventDefault(); addItem() }
+                      if (e.key === "Enter") {
+                        e.preventDefault()
+                        addItem()
+                      }
                       if (e.key === "Escape") setNewItem("")
                     }}
                     placeholder="Add an action..."
@@ -449,6 +484,7 @@ export function ListsView({ lists, onListsChange }: ListsViewProps) {
 
               {done > 0 && (
                 <button
+                  type="button"
                   onClick={() => updateItems((items) => items.filter((i) => !i.done))}
                   className="mt-4 px-2.5 py-1 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
                 >

@@ -42,8 +42,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
   }, [stashStatus])
 
   const draftTrimmed = draftName.trim()
-  const draftIsDuplicate =
-    editingId !== null && draftTrimmed !== "" && isDuplicateName(tabs, editingId, draftTrimmed)
+  const draftIsDuplicate = editingId !== null && draftTrimmed !== "" && isDuplicateName(tabs, editingId, draftTrimmed)
 
   const startRename = (tab: NoteTab) => {
     setEditingId(tab.id)
@@ -134,15 +133,20 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
                 "group flex items-center gap-1.5 px-3 py-2.5 border-r border-border cursor-pointer shrink-0 transition-colors duration-150",
                 activeTab === tab.id
                   ? "bg-background text-foreground border-b-2 border-b-tab-active"
-                  : "text-muted-foreground hover:bg-tab-hover hover:text-foreground"
+                  : "text-muted-foreground hover:bg-tab-hover hover:text-foreground",
               )}
               role="button"
               tabIndex={0}
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(e) => {
                 if (editingId === tab.id) return
-                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab(tab.id) }
-                else if (e.key === "F2") { e.preventDefault(); startRename(tab) }
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault()
+                  setActiveTab(tab.id)
+                } else if (e.key === "F2") {
+                  e.preventDefault()
+                  startRename(tab)
+                }
               }}
             >
               {editingId === tab.id ? (
@@ -165,7 +169,10 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
                   }}
                   // Leaving the field with a duplicate name discards the edit rather than trapping focus
                   onBlur={() => {
-                    if (skipBlurCommit.current) { skipBlurCommit.current = false; return }
+                    if (skipBlurCommit.current) {
+                      skipBlurCommit.current = false
+                      return
+                    }
                     if (!commitRename()) cancelRename()
                   }}
                   spellCheck={false}
@@ -173,21 +180,28 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
                   aria-label={`Rename tab ${tabLabel(tab)}`}
                   className={cn(
                     "text-xs font-mono bg-background text-foreground px-1 -mx-1 rounded-sm outline-none border",
-                    draftIsDuplicate ? "border-destructive ring-1 ring-destructive" : "border-border"
+                    draftIsDuplicate ? "border-destructive ring-1 ring-destructive" : "border-border",
                   )}
                 />
               ) : (
                 <span
                   className="text-xs font-mono max-w-[160px] truncate whitespace-pre"
                   title="Double-click or press F2 to rename"
-                  onDoubleClick={(e) => { e.stopPropagation(); startRename(tab) }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation()
+                    startRename(tab)
+                  }}
                 >
                   {tabLabel(tab)}
                 </span>
               )}
               {tabs.length > 1 && (
                 <button
-                  onClick={(e) => { e.stopPropagation(); closeTab(tab.id) }}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    closeTab(tab.id)
+                  }}
                   className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive-foreground"
                   aria-label={`Close tab ${tabLabel(tab)}`}
                 >
@@ -197,6 +211,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             </div>
           ))}
           <button
+            type="button"
             onClick={addTab}
             className="flex items-center justify-center px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-tab-hover transition-colors shrink-0"
             aria-label="Add tab"
@@ -207,6 +222,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
 
         <div className="flex items-center gap-1 px-3 shrink-0 border-l border-border">
           <button
+            type="button"
             onClick={formatJson}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors"
             title="Format JSON"
@@ -215,11 +231,12 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             <span>JSON</span>
           </button>
           <button
+            type="button"
             onClick={togglePreview}
             aria-pressed={previewing}
             className={cn(
               "flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono hover:text-foreground hover:bg-tab-hover rounded-md transition-colors",
-              previewing ? "text-foreground bg-tab-hover" : "text-muted-foreground"
+              previewing ? "text-foreground bg-tab-hover" : "text-muted-foreground",
             )}
             title={previewing ? "Back to editing" : "Preview markdown"}
           >
@@ -227,6 +244,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             <span>MD</span>
           </button>
           <button
+            type="button"
             onClick={stashNote}
             disabled={!current?.content}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-foreground hover:bg-tab-hover rounded-md transition-colors disabled:opacity-40 disabled:pointer-events-none"
@@ -242,6 +260,7 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
             <span>Stash</span>
           </button>
           <button
+            type="button"
             onClick={clearAll}
             className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono text-muted-foreground hover:text-destructive hover:bg-tab-hover rounded-md transition-colors"
             title="Clear all tabs"
@@ -274,12 +293,12 @@ export function NotepadView({ tabs, onTabsChange, lastTabNumber, onLastTabNumber
               "w-full h-full resize-none bg-background text-foreground",
               "font-mono text-sm leading-relaxed p-4",
               "outline-none border-0 placeholder:text-muted-foreground/40",
-              "selection:bg-primary/30"
+              "selection:bg-primary/30",
             )}
           />
         )}
         <div className="absolute bottom-3 right-4 text-[10px] font-mono text-muted-foreground/40 pointer-events-none">
-          {(current?.content ?? "").split("\n").length} ln {'\u00B7'} {(current?.content ?? "").length} ch
+          {(current?.content ?? "").split("\n").length} ln {"\u00B7"} {(current?.content ?? "").length} ch
         </div>
       </div>
     </div>
