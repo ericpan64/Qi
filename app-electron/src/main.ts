@@ -103,6 +103,51 @@ function getStorePath(): string {
   return path.join(app.getPath('userData'), 'qi-data.json');
 }
 
+function storeFileMode(storePath: string): number {
+  try {
+    return fs.statSync(storePath).mode & 0o777;
+  } catch {
+    return 0o600;
+  }
+}
+
+function syncDir(dir: string): void {
+  // Windows cannot fsync a directory handle; rename durability there is best-effort.
+  if (process.platform === 'win32') return;
+  const dirFd = fs.openSync(dir, 'r');
+  try {
+    fs.fsyncSync(dirFd);
+  } finally {
+    fs.closeSync(dirFd);
+  }
+}
+
+// Unique temp files survive a crash. Drop leftovers whose pid is gone so they do not pile up.
+function cleanupStaleStoreTemps(): void {
+  const storePath = getStorePath();
+  const dir = path.dirname(storePath);
+  const prefix = `${path.basename(storePath)}.`;
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    if (!name.startsWith(prefix) || !name.endsWith('.tmp')) continue;
+    const pid = Number(name.slice(prefix.length).split('.')[0]);
+    if (Number.isInteger(pid) && pid > 0) {
+      try {
+        process.kill(pid, 0);
+        continue;
+      } catch {
+        // Process is gone, so this temp file is leftover from a crash.
+      }
+    }
+    try { fs.unlinkSync(path.join(dir, name)); } catch { /* already removed */ }
+  }
+}
+
 // A missing store is a first launch. A store that exists but can't be parsed is moved aside
 // before falling back to defaults: the renderer saves right after loading, which would
 // otherwise overwrite the user's data with the defaults. Other read errors are thrown, so
@@ -164,12 +209,13 @@ function writeStore(data: StoreData): void {
   const tmpPath = `${storePath}.${process.pid}.${crypto.randomUUID()}.tmp`;
   let fd: number | undefined;
   try {
-    fd = fs.openSync(tmpPath, 'w');
+    fd = fs.openSync(tmpPath, 'w', storeFileMode(storePath));
     fs.writeFileSync(fd, JSON.stringify(data, null, 2), 'utf-8');
     fs.fsyncSync(fd);
     fs.closeSync(fd);
     fd = undefined;
     fs.renameSync(tmpPath, storePath);
+    syncDir(path.dirname(storePath));
   } catch (err) {
     if (fd !== undefined) {
       try { fs.closeSync(fd); } catch { /* already closed or never opened cleanly */ }
@@ -519,6 +565,8 @@ function registerShortcuts(): void {
 // --- App Lifecycle ---
 
 app.whenReady().then(() => {
+  cleanupStaleStoreTemps();
+
   // Packaged builds get the icon from icon.icns; in dev the Dock would show Electron's default
   if (!app.isPackaged && process.platform === 'darwin') {
     app.dock?.setIcon(path.join(__dirname, '../../assets/icon.png'));
