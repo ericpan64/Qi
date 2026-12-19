@@ -37,14 +37,11 @@ Checking docs or an API reference in a full browser means switching apps and fin
 Qi requires [Node.js](https://nodejs.org/) v22.13 or later and [pnpm](https://pnpm.io/). On macOS, Qi runs on macOS 13 (Ventura) or later.
 
 ```bash
-cd app-electron
 pnpm install
 pnpm start
 ```
 
 ## Build
-
-Run these from `app-electron`.
 
 ```bash
 pnpm run package   # portable app
